@@ -85,17 +85,13 @@ public final class KansokushaPaperPlugin extends JavaPlugin {
     }
 
     private void subscribeWorldEdit(KansokushaRuntime runtime, Key serverKey) {
-        // FastAsyncWorldEdit takes precedence because it provides the WorldEdit API classes itself.
-        for (var name : new String[]{"FastAsyncWorldEdit", "WorldEdit"}) {
-            if (!this.getServer().getPluginManager().isPluginEnabled(name)) {
-                continue;
-            }
-            try {
-                this.unsubscribeWorldEdit = PaperWorldEditAudit.subscribe(this, runtime, serverKey, name);
-            } catch (LinkageError | RuntimeException e) {
-                this.getLogger().log(Level.WARNING, "Could not start the " + name + " audit subscription.", e);
-            }
+        if (!this.getServer().getPluginManager().isPluginEnabled("WorldEdit")) {
             return;
+        }
+        try {
+            this.unsubscribeWorldEdit = PaperWorldEditAudit.subscribe(this, runtime, serverKey);
+        } catch (LinkageError | RuntimeException e) {
+            this.getLogger().log(Level.WARNING, "Could not start the WorldEdit audit subscription.", e);
         }
     }
 

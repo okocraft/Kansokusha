@@ -1,8 +1,10 @@
-# WorldEdit / FastAsyncWorldEdit integration on Paper
+# WorldEdit integration on Paper
 
-When WorldEdit or FastAsyncWorldEdit is enabled on a Paper server, Kansokusha records one summary
-event per edit session. FastAsyncWorldEdit is preferred when both are present, because it provides
-the WorldEdit API classes itself. Neither plugin is required; without them nothing is subscribed.
+When WorldEdit is enabled on a Paper server, Kansokusha records one summary event per edit
+session, after the session's queued writes have run. WorldEdit is not required; without it nothing
+is subscribed. FastAsyncWorldEdit is not supported yet: it writes through its own queue instead of
+the extent that WorldEdit's edit session event lets a listener replace, so its sessions cannot be
+counted that way.
 
 | Event type | Recorded for |
 | --- | --- |
@@ -19,26 +21,15 @@ brush cannot be told apart from an API call and is recorded as `worldedit:edit` 
 
 - The player who ran the edit. Sessions without a player (console, scripts, other plugins) have no
   actor.
-- The world.
-- Payload: `operation`, `implementation` (`WorldEdit` or `FastAsyncWorldEdit`) and `command` (when
-  known).
+- The world and the centre of the changed range as the event position.
+- Payload: `operation`, `command` (when known), `blocks` and the `min_*` / `max_*` corners of the
+  changed range. `blocks` counts the blocks the edit really changed, so it can be lower than the
+  "blocks affected" that WorldEdit replies with (a paste over identical blocks, for example).
+  Sessions that change nothing are not recorded.
 - The command line is also searchable text, so `/kansokusha search action worldedit:edit filter replace`
   finds edits by the command, pattern, mask or schematic name written in it.
 
-The two plugins differ in how much of the change can be observed:
-
-| | WorldEdit | FastAsyncWorldEdit |
-| --- | --- | --- |
-| When it is recorded | After the session's writes have run | When the session starts |
-| `blocks` and the `min_*` / `max_*` corners | Recorded; the centre of the range is the event position | Not recorded; the event has no position |
-| Sessions that change nothing | Not recorded | Recorded |
-
-WorldEdit lets a listener replace the extent its session writes through, which Kansokusha uses to
-count the changed blocks. FastAsyncWorldEdit writes through its own queue and does not use that
-extent, so only the start of the session can be observed.
-
-Block contents are not stored. Use the plugin's own history (`//undo`, FAWE history) to restore
-blocks.
+Block contents are not stored. Use WorldEdit's own history (`//undo`) to restore blocks.
 
 ## Configuration
 

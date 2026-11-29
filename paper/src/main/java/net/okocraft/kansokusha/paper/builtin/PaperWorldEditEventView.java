@@ -30,7 +30,6 @@ final class PaperWorldEditEventView {
     private static final Placeholder<String> COMMAND = value -> Argument.string("command", value);
     private static final Placeholder<String> MIN = value -> Argument.string("min", value);
     private static final Placeholder<String> MAX = value -> Argument.string("max", value);
-    private static final Placeholder<String> IMPLEMENTATION = value -> Argument.string("implementation", value);
 
     private static final Map<String, MessageKey.Arg2<Component, Integer>> SUMMARIES = Map.of(
         "edit", MESSAGES.define("kansokusha.display.worldedit.edit", "<actor>WorldEdit edit <blocks> blocks")
@@ -42,19 +41,10 @@ final class PaperWorldEditEventView {
         "redo", MESSAGES.define("kansokusha.display.worldedit.redo", "<actor>WorldEdit redo <blocks> blocks")
             .with(ACTOR, BLOCKS)
     );
-    // Used when the edit reported no block count, as FastAsyncWorldEdit sessions do.
-    private static final Map<String, MessageKey.Arg1<Component>> UNSIZED_SUMMARIES = Map.of(
-        "edit", MESSAGES.define("kansokusha.display.worldedit.edit-unsized", "<actor>WorldEdit edit").with(ACTOR),
-        "paste", MESSAGES.define("kansokusha.display.worldedit.paste-unsized", "<actor>WorldEdit paste").with(ACTOR),
-        "undo", MESSAGES.define("kansokusha.display.worldedit.undo-unsized", "<actor>WorldEdit undo").with(ACTOR),
-        "redo", MESSAGES.define("kansokusha.display.worldedit.redo-unsized", "<actor>WorldEdit redo").with(ACTOR)
-    );
     private static final MessageKey.Arg1<String> COMMAND_LINE = MESSAGES.define(
         "kansokusha.display.worldedit.command", "Command: <command>").with(COMMAND);
     private static final MessageKey.Arg2<String, String> RANGE = MESSAGES.define(
         "kansokusha.display.worldedit.range", "Range: <min> → <max>").with(MIN, MAX);
-    private static final MessageKey.Arg1<String> SOURCE = MESSAGES.define(
-        "kansokusha.display.worldedit.implementation", "Plugin: <implementation>").with(IMPLEMENTATION);
 
     private PaperWorldEditEventView() {
     }
@@ -72,11 +62,10 @@ final class PaperWorldEditEventView {
         var actor = payload.contains("actor_name") && event.actorName().isEmpty()
             ? Component.text(payload.getStringOr("actor_name", ""))
             : renderer.actor(event);
-        var spacedActor = actor.equals(Component.empty()) ? actor : actor.append(Component.space());
-        var operation = event.eventType().value();
-        var summary = payload.contains("blocks")
-            ? SUMMARIES.get(operation).apply(spacedActor, payload.getIntOr("blocks", 0))
-            : UNSIZED_SUMMARIES.get(operation).apply(spacedActor);
+        var summary = SUMMARIES.get(event.eventType().value()).apply(
+            actor.equals(Component.empty()) ? actor : actor.append(Component.space()),
+            payload.getIntOr("blocks", 0)
+        );
 
         var details = new ArrayList<Component>();
         var command = payload.getStringOr("command", "");
@@ -88,10 +77,6 @@ final class PaperWorldEditEventView {
                 corner(payload, "min"),
                 corner(payload, "max")
             ));
-        }
-        var implementation = payload.getStringOr("implementation", "");
-        if (!implementation.isEmpty()) {
-            details.add(SOURCE.apply(implementation));
         }
         return new EventPresenter.Content(summary, detailed ? details : java.util.List.of(), EventRenderer.join(details),
             Map.of("raw", new EventPresenter.Section(EventPresentationMessages.RAW.asComponent(),

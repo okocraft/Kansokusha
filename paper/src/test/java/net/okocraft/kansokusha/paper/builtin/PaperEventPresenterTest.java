@@ -303,7 +303,6 @@ class PaperEventPresenterTest {
         LanguageProvider.load(dir, KansokushaCommands.getDefaultMessages());
         var payload = new CompoundTag();
         payload.putString("operation", "edit");
-        payload.putString("implementation", "FastAsyncWorldEdit");
         payload.putString("command", "//replace stone,dirt air");
         payload.putInt("blocks", 1200);
         payload.putInt("min_x", -3);
@@ -319,7 +318,6 @@ class PaperEventPresenterTest {
         var details = content.details().stream().map(line -> plain(line, Locale.ENGLISH)).toList();
         Assertions.assertTrue(details.contains("Command: //replace stone,dirt air"), details.toString());
         Assertions.assertTrue(details.contains("Range: -3 60 4 → 10 70 20"), details.toString());
-        Assertions.assertTrue(details.contains("Plugin: FastAsyncWorldEdit"), details.toString());
     }
 
     @Test
@@ -334,21 +332,6 @@ class PaperEventPresenterTest {
             // Without a recorded command or range, only the always-present lines are shown.
             Assertions.assertTrue(content.get().details().isEmpty());
         }
-    }
-
-    @Test
-    void testWorldEditEditWithoutBlockCountOmitsTheCount(@TempDir Path dir) throws Exception {
-        LanguageProvider.load(dir, KansokushaCommands.getDefaultMessages());
-        var payload = new CompoundTag();
-        payload.putString("implementation", "FastAsyncWorldEdit");
-        payload.putString("command", "//set stone");
-
-        var content = new PaperEventPresenter().present(worldEdit("edit", payload), true, this.renderer).orElseThrow();
-        var summary = plain(content.summary(), Locale.ENGLISH);
-        Assertions.assertTrue(summary.contains("WorldEdit edit"), summary);
-        Assertions.assertFalse(summary.contains("blocks"), summary);
-        var details = content.details().stream().map(line -> plain(line, Locale.ENGLISH)).toList();
-        Assertions.assertEquals(java.util.List.of("Command: //set stone", "Plugin: FastAsyncWorldEdit"), details);
     }
 
     @Test

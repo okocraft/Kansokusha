@@ -161,7 +161,7 @@ stock retention settings, and local verification.
 
 ## WorldEdit integration on Paper
 
-See [WorldEdit / FastAsyncWorldEdit integration](docs/worldedit-integration.md) for the recorded
+See [WorldEdit integration](docs/worldedit-integration.md) for the recorded
 event types, their data, and retention settings.
 
 ## Search

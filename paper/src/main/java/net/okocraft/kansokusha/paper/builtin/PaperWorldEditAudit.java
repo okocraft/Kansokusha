@@ -38,12 +38,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 /**
- * Records one summary event per WorldEdit or FastAsyncWorldEdit edit session.
+ * Records one summary event per WorldEdit edit session.
  *
- * <p>Both plugins publish the same edit session event API. WorldEdit routes the session's writes through the extent
- * that the event lets a listener replace, so its sessions are reported with the block count and bounds once their
- * writes have run. FastAsyncWorldEdit writes through its own queue and ignores that extent, so its sessions are
- * reported when they start, without a block count, bounds or position.</p>
+ * <p>WorldEdit routes the session's writes through the extent that the edit session event lets a listener replace,
+ * so the block count and bounds are reported once the queued writes have run. FastAsyncWorldEdit writes through its
+ * own queue and ignores that extent, so it is not supported.</p>
  */
 @ApiStatus.Internal
 @NotNullByDefault
@@ -52,39 +51,31 @@ public final class PaperWorldEditAudit {
     /** How long a command stays associated with edit sessions that start after it, for example queued FAWE edits. */
     static final long COMMAND_TTL_MILLIS = 30_000L;
 
-    /** The plugin name of FastAsyncWorldEdit, whose edit sessions cannot be tracked block by block. */
-    static final String FAWE_PLUGIN_NAME = "FastAsyncWorldEdit";
-
     private static final int COMMAND_CACHE_CLEANUP_SIZE = 256;
 
     private final KansokushaApi api;
     private final EventSearchBackend searchBackend;
     private final Key serverKey;
-    private final String implementation;
-    private final boolean trackBlocks;
     private final Clock clock;
     private final Map<UUID, PendingCommand> commands = new ConcurrentHashMap<>();
 
-    private PaperWorldEditAudit(KansokushaApi api, Key serverKey, String implementation, Clock clock) {
+    private PaperWorldEditAudit(KansokushaApi api, Key serverKey, Clock clock) {
         this.api = Objects.requireNonNull(api, "api");
         this.searchBackend = EventSearchBackend.require(api);
         this.serverKey = Objects.requireNonNull(serverKey, "serverKey");
-        this.implementation = Objects.requireNonNull(implementation, "implementation");
-        this.trackBlocks = !implementation.equals(FAWE_PLUGIN_NAME);
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     /**
      * Registers the WorldEdit event subscribers.
      *
-     * @param implementation the plugin name providing the API, recorded in the payload
      * @return an action that unregisters the subscribers
      */
-    public static Runnable subscribe(Plugin plugin, KansokushaApi api, Key serverKey, String implementation) {
-        var audit = new PaperWorldEditAudit(api, serverKey, implementation, Clock.systemUTC());
+    public static Runnable subscribe(Plugin plugin, KansokushaApi api, Key serverKey) {
+        var audit = new PaperWorldEditAudit(api, serverKey, Clock.systemUTC());
         var bus = WorldEdit.getInstance().getEventBus();
         bus.register(audit);
-        plugin.getLogger().info("Recording " + implementation + " edit sessions.");
+        plugin.getLogger().info("Recording WorldEdit edit sessions.");
         return () -> bus.unregister(audit);
     }
 
@@ -130,38 +121,30 @@ public final class PaperWorldEditAudit {
         }
         var session = new Session(
             PaperWorldEditOperation.of(command), command, actor, playerId, PaperKansokusha.key(bukkitWorld.getKey()));
-        if (this.trackBlocks) {
-            event.setExtent(new Tracker(event.getExtent(), this, session));
-        } else {
-            this.report(session, null);
-        }
+        event.setExtent(new Tracker(event.getExtent(), this, session));
     }
 
-    private void report(Session session, @Nullable Bounds bounds) {
+    private void report(Session session, Bounds bounds) {
         var payload = new CompoundTag();
         payload.putString("operation", session.operation.payloadName());
-        payload.putString("implementation", this.implementation);
         if (session.command != null) {
             payload.putString("command", session.command);
         }
         if (session.actor != null && session.playerId == null) {
             payload.putString("actor_name", session.actor.getName());
         }
-        BlockPosition position = null;
-        if (bounds != null) {
-            payload.putInt("blocks", bounds.blocks);
-            payload.putInt("min_x", bounds.minX);
-            payload.putInt("min_y", bounds.minY);
-            payload.putInt("min_z", bounds.minZ);
-            payload.putInt("max_x", bounds.maxX);
-            payload.putInt("max_y", bounds.maxY);
-            payload.putInt("max_z", bounds.maxZ);
-            position = new BlockPosition(
-                Math.floorDiv(bounds.minX + bounds.maxX, 2),
-                Math.floorDiv(bounds.minY + bounds.maxY, 2),
-                Math.floorDiv(bounds.minZ + bounds.maxZ, 2)
-            );
-        }
+        payload.putInt("blocks", bounds.blocks);
+        payload.putInt("min_x", bounds.minX);
+        payload.putInt("min_y", bounds.minY);
+        payload.putInt("min_z", bounds.minZ);
+        payload.putInt("max_x", bounds.maxX);
+        payload.putInt("max_y", bounds.maxY);
+        payload.putInt("max_z", bounds.maxZ);
+        var position = new BlockPosition(
+            Math.floorDiv(bounds.minX + bounds.maxX, 2),
+            Math.floorDiv(bounds.minY + bounds.maxY, 2),
+            Math.floorDiv(bounds.minZ + bounds.maxZ, 2)
+        );
 
         var submission = new EventSubmission(
             session.operation.eventType(), PayloadGeneration.FIRST, this.clock.instant(), this.serverKey,
