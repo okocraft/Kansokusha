@@ -5,4 +5,12 @@
         'github>okocraft/renovate-config//java/gradle/renovate.json5',
         'github>okocraft/renovate-config//java/ignores/papermc/renovate.json5'
     ],
+    packageRules: [
+        {
+            // DuckDB 2.0.1.0 fails epoch_ms() on TIMESTAMP_MS columns (duckdb/duckdb#29262).
+            // Remove this rule once a release containing the fix is available.
+            matchPackageNames: ['org.duckdb:duckdb_jdbc'],
+            allowedVersions: '!/^2\\.0\\.1\\.0$/',
+        },
+    ],
 }
