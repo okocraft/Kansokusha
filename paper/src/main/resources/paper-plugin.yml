@@ -2,7 +2,7 @@ name: Kansokusha
 version: '${projectVersion}'
 description: Kansokusha is a plugin for Minecraft that logs player actions.
 main: net.okocraft.kansokusha.paper.plugin.KansokushaPaperPlugin
-api-version: '1.21'
+api-version: '26.3'
 folia-supported: true
 
 dependencies:

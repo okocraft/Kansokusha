@@ -6,7 +6,7 @@ Kansokusha (観測者) is a plugin for Minecraft that logs player actions.
 
 - Java 25
 - One of the following platforms:
-  - Paper or Folia 26.2+
+  - Paper or Folia 26.3+
   - Velocity 4.1+
 
 ## Build
