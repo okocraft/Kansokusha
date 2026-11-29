@@ -55,6 +55,8 @@ final class PaperBoxEventView {
         reason("admin_give", "Admin deposit"),
         reason("admin_take", "Admin withdrawal"),
         reason("admin_set", "Admin quantity set"),
+        reason("admin_transfer_out", "Admin transfer (source)"),
+        reason("admin_transfer_in", "Admin transfer (destination)"),
         reason("api", "API call"),
         reason("autostore", "AutoStore"),
         reason("craft", "Crafting"),
