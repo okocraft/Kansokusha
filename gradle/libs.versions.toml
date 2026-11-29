@@ -1,5 +1,6 @@
 [versions]
 box = "6.0.0-rc.8"
+worldedit = "7.4.6"
 annotations = "26.1.0"
 adventure = "5.2.0"
 configurate = "4.2.0"
@@ -22,6 +23,8 @@ gradle-plugins = "1.9.0"
 box-api = { module = "net.okocraft.box:box-api", version.ref = "box" }
 box-autostore = { module = "net.okocraft.box:box-autostore-feature", version.ref = "box" }
 box-stick = { module = "net.okocraft.box:box-stick-feature", version.ref = "box" }
+worldedit-core = { module = "com.sk89q.worldedit:worldedit-core", version.ref = "worldedit" }
+worldedit-bukkit = { module = "com.sk89q.worldedit:worldedit-bukkit", version.ref = "worldedit" }
 event4j-api = { module = "dev.siroshun.event4j:event4j-api", version = "4.1.0" }
 
 annotations = { module = "org.jetbrains:annotations", version.ref = "annotations" }

@@ -298,6 +298,75 @@ class PaperEventPresenterTest {
             event.searchText(), event.payload());
     }
 
+    @Test
+    void testWorldEditEditShowsCommandRangeAndBlocks(@TempDir Path dir) throws Exception {
+        LanguageProvider.load(dir, KansokushaCommands.getDefaultMessages());
+        var payload = new CompoundTag();
+        payload.putString("operation", "edit");
+        payload.putString("implementation", "FastAsyncWorldEdit");
+        payload.putString("command", "//replace stone,dirt air");
+        payload.putInt("blocks", 1200);
+        payload.putInt("min_x", -3);
+        payload.putInt("min_y", 60);
+        payload.putInt("min_z", 4);
+        payload.putInt("max_x", 10);
+        payload.putInt("max_y", 70);
+        payload.putInt("max_z", 20);
+
+        var content = new PaperEventPresenter().present(worldEdit("edit", payload), true, this.renderer).orElseThrow();
+        var summary = plain(content.summary(), Locale.ENGLISH);
+        Assertions.assertTrue(summary.contains("WorldEdit edit 1200 blocks"), summary);
+        var details = content.details().stream().map(line -> plain(line, Locale.ENGLISH)).toList();
+        Assertions.assertTrue(details.contains("Command: //replace stone,dirt air"), details.toString());
+        Assertions.assertTrue(details.contains("Range: -3 60 4 → 10 70 20"), details.toString());
+        Assertions.assertTrue(details.contains("Plugin: FastAsyncWorldEdit"), details.toString());
+    }
+
+    @Test
+    void testWorldEditEventsOfEveryOperationAreSupported(@TempDir Path dir) throws Exception {
+        LanguageProvider.load(dir, KansokushaCommands.getDefaultMessages());
+        for (var operation : PaperWorldEditOperation.values()) {
+            var payload = new CompoundTag();
+            payload.putInt("blocks", 1);
+            var content = new PaperEventPresenter().present(worldEdit(operation.payloadName(), payload), false, this.renderer);
+            Assertions.assertTrue(content.isPresent(), operation.payloadName());
+            Assertions.assertTrue(plain(content.get().summary(), Locale.ENGLISH).contains(operation.payloadName()));
+            // Without a recorded command or range, only the always-present lines are shown.
+            Assertions.assertTrue(content.get().details().isEmpty());
+        }
+    }
+
+    @Test
+    void testWorldEditEditWithoutBlockCountOmitsTheCount(@TempDir Path dir) throws Exception {
+        LanguageProvider.load(dir, KansokushaCommands.getDefaultMessages());
+        var payload = new CompoundTag();
+        payload.putString("implementation", "FastAsyncWorldEdit");
+        payload.putString("command", "//set stone");
+
+        var content = new PaperEventPresenter().present(worldEdit("edit", payload), true, this.renderer).orElseThrow();
+        var summary = plain(content.summary(), Locale.ENGLISH);
+        Assertions.assertTrue(summary.contains("WorldEdit edit"), summary);
+        Assertions.assertFalse(summary.contains("blocks"), summary);
+        var details = content.details().stream().map(line -> plain(line, Locale.ENGLISH)).toList();
+        Assertions.assertEquals(java.util.List.of("Command: //set stone", "Plugin: FastAsyncWorldEdit"), details);
+    }
+
+    @Test
+    void testWorldEditEventWithUnknownPayloadGenerationIsNotPresented() {
+        var event = worldEdit("edit", new CompoundTag());
+        var other = new SearchPage.Event(event.eventId(), event.eventType(), event.occurredAt(), event.server(),
+            event.world(), event.position(), event.actor(), event.actorName(), event.targetType(), event.searchText(),
+            Optional.of(new StoredPayload(new PayloadGeneration(2), PaperPayloadNbtCodec.encode(new CompoundTag()))));
+        Assertions.assertTrue(new PaperEventPresenter().present(other, true, this.renderer).isEmpty());
+    }
+
+    private static SearchPage.Event worldEdit(String operation, CompoundTag payload) {
+        return new SearchPage.Event(UUID.randomUUID(), Key.key("worldedit", operation), NOW, Optional.empty(),
+            Optional.of(Key.key("minecraft:overworld")), Optional.of(new BlockPosition(1, 64, 2)),
+            Optional.of(new PlayerActor(UUID.randomUUID())), Optional.of("Alice"), Optional.empty(),
+            Optional.empty(), Optional.of(new StoredPayload(PayloadGeneration.FIRST, PaperPayloadNbtCodec.encode(payload))));
+    }
+
     private static SearchPage.Event boxStock(CompoundTag payload) {
         return new SearchPage.Event(UUID.randomUUID(), PaperBoxEventView.STOCK_CHANGE, NOW, Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),

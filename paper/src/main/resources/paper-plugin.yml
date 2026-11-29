@@ -12,6 +12,15 @@ dependencies:
       required: false
       join-classpath: true
 
+    WorldEdit:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    FastAsyncWorldEdit:
+      load: BEFORE
+      required: false
+      join-classpath: true
+
 permissions:
   kansokusha.command.teleport:
     description: Teleport to recorded block coordinates

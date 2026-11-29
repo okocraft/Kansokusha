@@ -79,6 +79,7 @@ public final class PaperBuiltInListeners {
         var buffered = new ArrayList<PaperBufferedListener>();
         PaperOreVeinEvents.register(api);
         PaperBuiltInSupport.register(api, PaperBoxEventView.STOCK_CHANGE);
+        PaperBuiltInSupport.register(api, PaperWorldEditOperation.EVENT_TYPES.toArray(Key[]::new));
         for (var factory : FACTORIES) {
             var listener = factory.apply(api, serverKey);
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);

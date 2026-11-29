@@ -28,6 +28,14 @@ repositories {
         url = uri("https://okocraft.github.io/Box/maven/")
         content { includeGroup("net.okocraft.box") }
     }
+    maven {
+        url = uri("https://maven.enginehub.org/repo/")
+        content {
+            includeGroup("com.sk89q.worldedit")
+            includeGroup("com.sk89q.worldedit.worldedit-libs")
+            includeGroup("org.enginehub")
+        }
+    }
 }
 
 dependencies {
@@ -50,6 +58,9 @@ dependencies {
         compileOnly(libs.box.stick) { isTransitive = false }
     }
     compileOnly(libs.event4j.api)
+    // WorldEdit and FastAsyncWorldEdit both provide this API; the integration is optional at runtime.
+    compileOnly(libs.worldedit.core) { isTransitive = false }
+    compileOnly(libs.worldedit.bukkit) { isTransitive = false }
 
     compileOnlyApi(libs.paper)
     testImplementation(libs.paper)

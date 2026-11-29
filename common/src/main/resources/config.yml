@@ -111,6 +111,10 @@ retention:
         - kansokusha:world_spawn_change
         - kansokusha:whitelist_change
         - kansokusha:backend_registry_change
+        - worldedit:edit
+        - worldedit:paste
+        - worldedit:undo
+        - worldedit:redo
     short:
       duration: P7D
       event-types:

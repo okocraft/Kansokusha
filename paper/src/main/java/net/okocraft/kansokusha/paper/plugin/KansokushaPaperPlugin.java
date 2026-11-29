@@ -9,6 +9,7 @@ import net.okocraft.kansokusha.common.language.LanguageProvider;
 import net.okocraft.kansokusha.common.runtime.KansokushaRuntime;
 import net.okocraft.kansokusha.paper.builtin.PaperBuiltInListeners;
 import net.okocraft.kansokusha.paper.builtin.PaperBoxAudit;
+import net.okocraft.kansokusha.paper.builtin.PaperWorldEditAudit;
 import net.okocraft.kansokusha.paper.command.KansokushaCommands;
 import net.okocraft.kansokusha.paper.inspection.InspectionListener;
 import net.okocraft.kansokusha.paper.inspection.InspectionSearchHandler;
@@ -29,6 +30,7 @@ public final class KansokushaPaperPlugin extends JavaPlugin {
     private @Nullable KansokushaRuntime runtime;
     private @Nullable Runnable flushBufferedEvents;
     private @Nullable Runnable unsubscribeBox;
+    private @Nullable Runnable unsubscribeWorldEdit;
     private @Nullable DiscordWebhook discordWebhook;
 
     @Override
@@ -74,10 +76,26 @@ public final class KansokushaPaperPlugin extends JavaPlugin {
                     this.getLogger().log(Level.WARNING, "Could not start the Box audit subscriptions.", e);
                 }
             }
+            this.subscribeWorldEdit(runtime, serverKey);
         } catch (IOException | SQLException | RuntimeException e) {
             LanguageProvider.unload();
             this.getLogger().log(Level.SEVERE, "Failed to start Kansokusha.", e);
             this.getServer().getPluginManager().disablePlugin(this);
+        }
+    }
+
+    private void subscribeWorldEdit(KansokushaRuntime runtime, Key serverKey) {
+        // FastAsyncWorldEdit takes precedence because it provides the WorldEdit API classes itself.
+        for (var name : new String[]{"FastAsyncWorldEdit", "WorldEdit"}) {
+            if (!this.getServer().getPluginManager().isPluginEnabled(name)) {
+                continue;
+            }
+            try {
+                this.unsubscribeWorldEdit = PaperWorldEditAudit.subscribe(this, runtime, serverKey, name);
+            } catch (LinkageError | RuntimeException e) {
+                this.getLogger().log(Level.WARNING, "Could not start the " + name + " audit subscription.", e);
+            }
+            return;
         }
     }
 
@@ -95,6 +113,10 @@ public final class KansokushaPaperPlugin extends JavaPlugin {
         if (this.unsubscribeBox != null) {
             this.unsubscribeBox.run();
             this.unsubscribeBox = null;
+        }
+        if (this.unsubscribeWorldEdit != null) {
+            this.unsubscribeWorldEdit.run();
+            this.unsubscribeWorldEdit = null;
         }
         if (this.discordWebhook != null) {
             this.discordWebhook.close();
