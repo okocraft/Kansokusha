@@ -27,7 +27,7 @@ itself carries neither a command nor a tool, so a brush stroke cannot be told ap
 - The player who ran the edit. Sessions without a player (console, scripts, other plugins) have no
   actor.
 - The world and the centre of the changed range as the event position.
-- Payload: `operation`, `command` (when known), `blocks` and the `min_*` / `max_*` corners of the
+- Payload: `command` (when known), `actor_name` (for sessions without a player), `blocks` and the `min_*` / `max_*` corners of the
   changed range. `blocks` counts the blocks the edit really changed, so it can be lower than the
   "blocks affected" that WorldEdit replies with (a paste over identical blocks, for example).
   Sessions that change nothing are not recorded.

@@ -14,6 +14,7 @@ import net.okocraft.kansokusha.common.search.SearchPage;
 import org.jetbrains.annotations.NotNullByDefault;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,8 +23,6 @@ import java.util.Map;
 @NotNullByDefault
 final class PaperWorldEditEventView {
 
-    static final String NAMESPACE = "worldedit";
-
     private static final DefaultMessageDefiner MESSAGES = DefaultMessageDefiner.create();
     private static final Placeholder<Component> ACTOR = value -> Argument.component("actor", value);
     private static final Placeholder<Integer> BLOCKS = value -> Argument.numeric("blocks", value);
@@ -31,14 +30,18 @@ final class PaperWorldEditEventView {
     private static final Placeholder<String> MIN = value -> Argument.string("min", value);
     private static final Placeholder<String> MAX = value -> Argument.string("max", value);
 
-    private static final Map<String, MessageKey.Arg2<Component, Integer>> SUMMARIES = Map.of(
-        "edit", MESSAGES.define("kansokusha.display.worldedit.edit", "<actor>WorldEdit edit <blocks> blocks")
+    private static final Map<Key, MessageKey.Arg2<Component, Integer>> SUMMARIES = Map.of(
+        PaperWorldEditOperation.EDIT.eventType(),
+        MESSAGES.define("kansokusha.display.worldedit.edit", "<actor>WorldEdit edit <blocks> blocks")
             .with(ACTOR, BLOCKS),
-        "paste", MESSAGES.define("kansokusha.display.worldedit.paste", "<actor>WorldEdit paste <blocks> blocks")
+        PaperWorldEditOperation.PASTE.eventType(),
+        MESSAGES.define("kansokusha.display.worldedit.paste", "<actor>WorldEdit paste <blocks> blocks")
             .with(ACTOR, BLOCKS),
-        "undo", MESSAGES.define("kansokusha.display.worldedit.undo", "<actor>WorldEdit undo <blocks> blocks")
+        PaperWorldEditOperation.UNDO.eventType(),
+        MESSAGES.define("kansokusha.display.worldedit.undo", "<actor>WorldEdit undo <blocks> blocks")
             .with(ACTOR, BLOCKS),
-        "redo", MESSAGES.define("kansokusha.display.worldedit.redo", "<actor>WorldEdit redo <blocks> blocks")
+        PaperWorldEditOperation.REDO.eventType(),
+        MESSAGES.define("kansokusha.display.worldedit.redo", "<actor>WorldEdit redo <blocks> blocks")
             .with(ACTOR, BLOCKS)
     );
     private static final MessageKey.Arg1<String> COMMAND_LINE = MESSAGES.define(
@@ -54,7 +57,7 @@ final class PaperWorldEditEventView {
     }
 
     static boolean supports(Key eventType) {
-        return eventType.namespace().equals(NAMESPACE) && SUMMARIES.containsKey(eventType.value());
+        return SUMMARIES.containsKey(eventType);
     }
 
     static EventPresenter.Content present(SearchPage.Event event, CompoundTag payload, boolean detailed,
@@ -62,7 +65,7 @@ final class PaperWorldEditEventView {
         var actor = payload.contains("actor_name") && event.actorName().isEmpty()
             ? Component.text(payload.getStringOr("actor_name", ""))
             : renderer.actor(event);
-        var summary = SUMMARIES.get(event.eventType().value()).apply(
+        var summary = SUMMARIES.get(event.eventType()).apply(
             actor.equals(Component.empty()) ? actor : actor.append(Component.space()),
             payload.getIntOr("blocks", 0)
         );
@@ -78,7 +81,7 @@ final class PaperWorldEditEventView {
                 corner(payload, "max")
             ));
         }
-        return new EventPresenter.Content(summary, detailed ? details : java.util.List.of(), EventRenderer.join(details),
+        return new EventPresenter.Content(summary, detailed ? details : List.of(), EventRenderer.join(details),
             Map.of("raw", new EventPresenter.Section(EventPresentationMessages.RAW.asComponent(),
                 () -> PaperPayloadDisplay.details(payload))));
     }

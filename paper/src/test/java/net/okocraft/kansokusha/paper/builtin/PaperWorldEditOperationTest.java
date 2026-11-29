@@ -1,9 +1,11 @@
 package net.okocraft.kansokusha.paper.builtin;
 
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.api.Test;
+
+import java.util.Locale;
 
 class PaperWorldEditOperationTest {
 
@@ -34,7 +36,7 @@ class PaperWorldEditOperationTest {
         Assertions.assertEquals(4, PaperWorldEditOperation.EVENT_TYPES.size());
         for (var operation : PaperWorldEditOperation.values()) {
             Assertions.assertEquals("worldedit", operation.eventType().namespace());
-            Assertions.assertEquals(operation.payloadName(), operation.eventType().value());
+            Assertions.assertEquals(operation.name().toLowerCase(Locale.ROOT), operation.eventType().value());
         }
     }
 }

@@ -302,7 +302,6 @@ class PaperEventPresenterTest {
     void testWorldEditEditShowsCommandRangeAndBlocks(@TempDir Path dir) throws Exception {
         LanguageProvider.load(dir, KansokushaCommands.getDefaultMessages());
         var payload = new CompoundTag();
-        payload.putString("operation", "edit");
         payload.putString("command", "//replace stone,dirt air");
         payload.putInt("blocks", 1200);
         payload.putInt("min_x", -3);
@@ -326,12 +325,28 @@ class PaperEventPresenterTest {
         for (var operation : PaperWorldEditOperation.values()) {
             var payload = new CompoundTag();
             payload.putInt("blocks", 1);
-            var content = new PaperEventPresenter().present(worldEdit(operation.payloadName(), payload), false, this.renderer);
-            Assertions.assertTrue(content.isPresent(), operation.payloadName());
-            Assertions.assertTrue(plain(content.get().summary(), Locale.ENGLISH).contains(operation.payloadName()));
+            var content = new PaperEventPresenter().present(worldEdit(operation.eventType().value(), payload), false, this.renderer);
+            Assertions.assertTrue(content.isPresent(), operation.eventType().value());
+            Assertions.assertTrue(plain(content.get().summary(), Locale.ENGLISH).contains(operation.eventType().value()));
             // Without a recorded command or range, only the always-present lines are shown.
             Assertions.assertTrue(content.get().details().isEmpty());
         }
+    }
+
+    @Test
+    void testWorldEditEditWithoutPlayerShowsTheRecordedActorName(@TempDir Path dir) throws Exception {
+        LanguageProvider.load(dir, KansokushaCommands.getDefaultMessages());
+        var payload = new CompoundTag();
+        payload.putString("actor_name", "CONSOLE");
+        payload.putInt("blocks", 3);
+        var event = worldEdit("edit", payload);
+        var withoutActor = new SearchPage.Event(event.eventId(), event.eventType(), event.occurredAt(), event.server(),
+            event.world(), event.position(), Optional.empty(), Optional.empty(), event.targetType(),
+            event.searchText(), event.payload());
+
+        var content = new PaperEventPresenter().present(withoutActor, false, this.renderer).orElseThrow();
+
+        Assertions.assertTrue(plain(content.summary(), Locale.ENGLISH).contains("CONSOLE WorldEdit edit 3 blocks"));
     }
 
     @Test

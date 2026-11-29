@@ -58,16 +58,17 @@ dependencies {
         compileOnly(libs.box.stick) { isTransitive = false }
     }
     compileOnly(libs.event4j.api)
-    // WorldEdit and FastAsyncWorldEdit both provide this API; the integration is optional at runtime.
+    // Provided by WorldEdit at runtime; the integration is optional, so nothing here is packaged.
     compileOnly(libs.worldedit.core) { isTransitive = false }
     compileOnly(libs.worldedit.bukkit) { isTransitive = false }
 
     compileOnlyApi(libs.paper)
     testImplementation(libs.paper)
+    // The full transitive set needs more repositories; these are the types that mocking WorldEdit's extents and
+    // actors has to load.
     testImplementation(libs.worldedit.core) { isTransitive = false }
-    // The types that WorldEdit blocks and extents refer to; the tests only need them to be loadable.
-    testImplementation(libs.lin.bus.tree)
     testImplementation(libs.worldedit.libs.core) { isTransitive = false }
+    testImplementation(libs.lin.bus.tree)
     testImplementation(libs.slf4j.api)
     testRuntimeOnly(libs.slf4j.simple)
 

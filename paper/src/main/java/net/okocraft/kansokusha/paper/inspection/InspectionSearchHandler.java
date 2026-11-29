@@ -76,10 +76,8 @@ public final class InspectionSearchHandler implements InspectionTargetHandler {
                 net.kyori.adventure.key.Key.key("kansokusha", "container_transfer")) : java.util.Set.of(),
                 java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(),
                 java.util.Set.of(), java.util.Set.of(), positions, java.util.Set.of()),
-            // A WorldEdit event is located at the centre of its range, which is not where blocks changed.
-            new SearchQuery.Conditions(java.util.Set.of(), java.util.Set.copyOf(PaperWorldEditOperation.EVENT_TYPES),
-                java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(),
-                java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of()),
+            // A WorldEdit event is located at the centre of its range, which is not necessarily a changed block.
+            SearchQuery.Conditions.actions(java.util.Set.copyOf(PaperWorldEditOperation.EVENT_TYPES)),
             SearchQuery.Order.NEWEST,
             OptionalInt.empty()
         );

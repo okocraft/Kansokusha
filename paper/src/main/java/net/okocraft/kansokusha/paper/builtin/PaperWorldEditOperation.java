@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The kind of a WorldEdit edit session, derived from the command that started it.
+ * The kind of a WorldEdit edit session, derived from the command that created it.
  *
- * <p>The edit session event carries no command or tool, so edits that are not preceded by a recognized
- * command, such as brush strokes and API calls, are recorded as {@link #EDIT}.</p>
+ * <p>The edit session event carries no command or tool, so sessions that no recognized command created,
+ * such as brush strokes and API calls, are {@link #EDIT}.</p>
  */
 @ApiStatus.Internal
 @NotNullByDefault
@@ -34,10 +34,6 @@ public enum PaperWorldEditOperation {
 
     Key eventType() {
         return this.eventType;
-    }
-
-    String payloadName() {
-        return this.eventType.value();
     }
 
     /**

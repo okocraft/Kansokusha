@@ -1,13 +1,17 @@
 package net.okocraft.kansokusha.paper.builtin;
 
+import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEditException;
+import com.sk89q.worldedit.event.extent.EditSessionEvent;
 import com.sk89q.worldedit.event.platform.CommandEvent;
 import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.extent.Extent;
 import com.sk89q.worldedit.function.operation.Operations;
 import com.sk89q.worldedit.math.BlockVector3;
+import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.block.BlockState;
 import net.kyori.adventure.key.Key;
+import net.minecraft.nbt.CompoundTag;
 import net.okocraft.kansokusha.api.actor.PlayerActor;
 import net.okocraft.kansokusha.api.event.EventSubmission;
 import net.okocraft.kansokusha.api.position.BlockPosition;
@@ -19,8 +23,9 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Logger;
 
 class PaperWorldEditAuditTest {
 
@@ -31,17 +36,18 @@ class PaperWorldEditAuditTest {
 
     private final PaperBlockEventTestSupport.RecordingApi api = new PaperBlockEventTestSupport.RecordingApi();
     private final PaperWorldEditAudit audit = new PaperWorldEditAudit(
-        this.api, PaperBlockEventTestSupport.SERVER_KEY, Clock.fixed(OCCURRED_AT, ZoneOffset.UTC));
+        this.api, PaperBlockEventTestSupport.SERVER_KEY, Logger.getAnonymousLogger(),
+        Clock.fixed(OCCURRED_AT, ZoneOffset.UTC));
     private final BlockState stone = Mockito.mock(BlockState.class);
 
     @Test
     void testSessionIsReportedOnceAfterTheQueuedWritesRan() throws Exception {
-        var tracker = this.audit.wrap(this.changingExtent(), player(ALICE, "Alice"), WORLD);
+        var session = this.audit.wrap(this.changingExtent(), player(ALICE), WORLD);
 
         // WorldEdit assembles the commit first and runs the queued writes afterwards.
-        var commit = tracker.commit();
-        this.write(tracker, 1, 64, 2);
-        this.write(tracker, 5, 70, -4);
+        var commit = session.commit();
+        this.write(session, 1, 64, 2);
+        this.write(session, 5, 70, -4);
         Assertions.assertTrue(this.api.submissions.isEmpty());
 
         Operations.completeBlindly(commit);
@@ -54,104 +60,131 @@ class PaperWorldEditAuditTest {
         Assertions.assertEquals(new BlockPosition(3, 67, -1), submission.position());
         var payload = PaperPayloadNbtCodec.decode(submission.payload());
         Assertions.assertEquals(2, payload.getIntOr("blocks", -1));
-        Assertions.assertEquals(1, payload.getIntOr("min_x", 0));
-        Assertions.assertEquals(64, payload.getIntOr("min_y", 0));
-        Assertions.assertEquals(-4, payload.getIntOr("min_z", 0));
-        Assertions.assertEquals(5, payload.getIntOr("max_x", 0));
-        Assertions.assertEquals(70, payload.getIntOr("max_y", 0));
-        Assertions.assertEquals(2, payload.getIntOr("max_z", 0));
+        Assertions.assertEquals(List.of(1, 64, -4), corner(payload, "min"));
+        Assertions.assertEquals(List.of(5, 70, 2), corner(payload, "max"));
         Assertions.assertFalse(payload.contains("command"));
         Assertions.assertTrue(this.api.searchTexts.isEmpty());
     }
 
     @Test
-    void testSessionsThatChangeNothingAreNotReported() throws Exception {
+    void testSessionThatChangesNothingIsNotReported() throws Exception {
         var unchanged = Mockito.mock(Extent.class);
         Mockito.when(unchanged.setBlock(Mockito.any(BlockVector3.class), Mockito.any(BlockState.class))).thenReturn(false);
-        var tracker = this.audit.wrap(unchanged, player(ALICE, "Alice"), WORLD);
+        var session = this.audit.wrap(unchanged, player(ALICE), WORLD);
 
-        var commit = tracker.commit();
-        Assertions.assertFalse(tracker.setBlock(BlockVector3.at(0, 0, 0), this.stone));
+        var commit = session.commit();
+        Assertions.assertFalse(session.setBlock(BlockVector3.at(0, 0, 0), this.stone));
         Operations.completeBlindly(commit);
 
         Assertions.assertTrue(this.api.submissions.isEmpty());
     }
 
     @Test
-    void testCommandOfThePlayerClassifiesSessionsStartedWhileItRuns() throws Exception {
-        var alice = player(ALICE, "Alice");
+    void testSessionWithoutPlayerRecordsTheActorNameInsteadOfAPlayerActor() throws Exception {
+        var script = Mockito.mock(Actor.class);
+        Mockito.when(script.getName()).thenReturn("Script");
+
+        this.commitOneWrite(this.audit.wrap(this.changingExtent(), script, WORLD));
+
+        var submission = this.only();
+        Assertions.assertNull(submission.actor());
+        Assertions.assertEquals("Script", PaperPayloadNbtCodec.decode(submission.payload()).getStringOr("actor_name", ""));
+    }
+
+    @Test
+    void testSessionsCreatedByTheCommandOfAPlayerAreClassifiedByIt() throws Exception {
+        var alice = player(ALICE);
         this.audit.onCommandStart(new CommandEvent(alice, "/undo 3"));
         // One command can create several sessions, such as undoing three edits.
         var first = this.audit.wrap(this.changingExtent(), alice, WORLD);
         var second = this.audit.wrap(this.changingExtent(), alice, WORLD);
-        var otherPlayer = this.audit.wrap(this.changingExtent(), player(BOB, "Bob"), WORLD);
-        var consoleLike = this.audit.wrap(this.changingExtent(), null, WORLD);
         this.audit.onCommandEnd(new CommandEvent(alice, "/undo 3"));
 
-        for (var tracker : new Extent[]{first, second, otherPlayer, consoleLike}) {
-            var commit = tracker.commit();
-            this.write(tracker, 0, 0, 0);
-            Operations.completeBlindly(commit);
-        }
+        this.commitOneWrite(first);
+        this.commitOneWrite(second);
 
-        Assertions.assertEquals(4, this.api.submissions.size());
-        Assertions.assertEquals(2, this.api.searchTexts.size());
-        Assertions.assertEquals("/undo 3", this.api.searchTexts.remove());
-        Assertions.assertEquals("/undo 3", this.api.searchTexts.remove());
-        var kinds = this.api.submissions.stream().map(submission -> submission.eventType().value()).toList();
-        // Only Alice's sessions started inside her command; Bob's and the actor-less one are plain edits.
-        Assertions.assertEquals(java.util.List.of("undo", "undo", "edit", "edit"), kinds);
+        Assertions.assertEquals(List.of("undo", "undo"), this.recordedTypes());
+        Assertions.assertEquals(List.of("/undo 3", "/undo 3"), List.copyOf(this.api.searchTexts));
+    }
+
+    @Test
+    void testSessionsOfOtherActorsAreNotAssociatedWithTheCommand() throws Exception {
+        var alice = player(ALICE);
+        this.audit.onCommandStart(new CommandEvent(alice, "/undo 3"));
+        var otherPlayer = this.audit.wrap(this.changingExtent(), player(BOB), WORLD);
+        var withoutActor = this.audit.wrap(this.changingExtent(), null, WORLD);
+        this.audit.onCommandEnd(new CommandEvent(alice, "/undo 3"));
+
+        this.commitOneWrite(otherPlayer);
+        this.commitOneWrite(withoutActor);
+
+        Assertions.assertEquals(List.of("edit", "edit"), this.recordedTypes());
+        Assertions.assertTrue(this.api.searchTexts.isEmpty());
     }
 
     @Test
     void testSessionAfterTheCommandIsNotAssociatedWithIt() throws Exception {
-        var alice = player(ALICE, "Alice");
+        var alice = player(ALICE);
         this.audit.onCommandStart(new CommandEvent(alice, "//paste"));
         this.audit.onCommandEnd(new CommandEvent(alice, "//paste"));
 
-        // A brush stroke right after the command starts its own session without any command.
-        var brush = this.audit.wrap(this.changingExtent(), alice, WORLD);
-        var commit = brush.commit();
-        this.write(brush, 0, 0, 0);
-        Operations.completeBlindly(commit);
+        // A brush stroke right after the command creates its own session.
+        this.commitOneWrite(this.audit.wrap(this.changingExtent(), alice, WORLD));
 
-        var submission = this.only();
-        Assertions.assertEquals(Key.key("worldedit", "edit"), submission.eventType());
-        Assertions.assertFalse(PaperPayloadNbtCodec.decode(submission.payload()).contains("command"));
+        Assertions.assertEquals(List.of("edit"), this.recordedTypes());
         Assertions.assertTrue(this.api.searchTexts.isEmpty());
     }
 
     @Test
     void testSessionOnAnotherThreadIsNotAssociatedWithTheCommand() throws Exception {
-        var alice = player(ALICE, "Alice");
+        var alice = player(ALICE);
         this.audit.onCommandStart(new CommandEvent(alice, "//set stone"));
-        var wrapped = new AtomicReference<Extent>();
-        var thread = new Thread(() -> wrapped.set(this.audit.wrap(this.changingExtent(), alice, WORLD)));
+        var wrapped = new Extent[1];
+        var thread = new Thread(() -> wrapped[0] = this.audit.wrap(this.changingExtent(), alice, WORLD));
         thread.start();
         thread.join();
         this.audit.onCommandEnd(new CommandEvent(alice, "//set stone"));
 
-        var tracker = wrapped.get();
-        var commit = tracker.commit();
-        this.write(tracker, 0, 0, 0);
-        Operations.completeBlindly(commit);
+        this.commitOneWrite(wrapped[0]);
 
-        Assertions.assertFalse(PaperPayloadNbtCodec.decode(this.only().payload()).contains("command"));
+        Assertions.assertEquals(List.of("edit"), this.recordedTypes());
+        Assertions.assertTrue(this.api.searchTexts.isEmpty());
     }
 
     @Test
-    void testCommandsOfNonPlayersOpenNoScope() throws Exception {
+    void testCommandOfANonPlayerOpensNoScope() throws Exception {
         var console = Mockito.mock(Actor.class);
-        Mockito.when(console.isPlayer()).thenReturn(false);
         this.audit.onCommandStart(new CommandEvent(console, "//set stone"));
 
-        var tracker = this.audit.wrap(this.changingExtent(), player(ALICE, "Alice"), WORLD);
-        var commit = tracker.commit();
-        this.write(tracker, 0, 0, 0);
-        Operations.completeBlindly(commit);
-
-        Assertions.assertTrue(this.api.searchTexts.isEmpty());
+        this.commitOneWrite(this.audit.wrap(this.changingExtent(), player(ALICE), WORLD));
         this.audit.onCommandEnd(new CommandEvent(console, "//set stone"));
+
+        Assertions.assertEquals(List.of("edit"), this.recordedTypes());
+        Assertions.assertTrue(this.api.searchTexts.isEmpty());
+    }
+
+    @Test
+    void testEditSessionEventOtherThanBeforeChangeKeepsItsExtent() {
+        var extent = Mockito.mock(Extent.class);
+        for (var stage : List.of(EditSession.Stage.BEFORE_HISTORY, EditSession.Stage.BEFORE_REORDER)) {
+            var event = new EditSessionEvent(Mockito.mock(World.class), player(ALICE), 0, stage);
+            event.setExtent(extent);
+
+            this.audit.onEditSession(event);
+
+            Assertions.assertSame(extent, event.getExtent(), stage.name());
+        }
+    }
+
+    @Test
+    void testEditSessionWithoutWorldKeepsItsExtent() {
+        var extent = Mockito.mock(Extent.class);
+        var event = new EditSessionEvent(null, player(ALICE), 0, EditSession.Stage.BEFORE_CHANGE);
+        event.setExtent(extent);
+
+        this.audit.onEditSession(event);
+
+        Assertions.assertSame(extent, event.getExtent());
     }
 
     private Extent changingExtent() {
@@ -164,8 +197,18 @@ class PaperWorldEditAuditTest {
         return extent;
     }
 
-    private void write(Extent tracker, int x, int y, int z) throws WorldEditException {
-        Assertions.assertTrue(tracker.setBlock(BlockVector3.at(x, y, z), this.stone));
+    private void write(Extent session, int x, int y, int z) throws WorldEditException {
+        Assertions.assertTrue(session.setBlock(BlockVector3.at(x, y, z), this.stone));
+    }
+
+    private void commitOneWrite(Extent session) throws WorldEditException {
+        var commit = session.commit();
+        this.write(session, 0, 0, 0);
+        Operations.completeBlindly(commit);
+    }
+
+    private List<String> recordedTypes() {
+        return this.api.submissions.stream().map(submission -> submission.eventType().value()).toList();
     }
 
     private EventSubmission only() throws IOException {
@@ -173,11 +216,18 @@ class PaperWorldEditAuditTest {
         return this.api.submissions.remove();
     }
 
-    private static Actor player(UUID id, String name) {
+    private static List<Integer> corner(CompoundTag payload, String prefix) {
+        return List.of(
+            payload.getIntOr(prefix + "_x", Integer.MIN_VALUE),
+            payload.getIntOr(prefix + "_y", Integer.MIN_VALUE),
+            payload.getIntOr(prefix + "_z", Integer.MIN_VALUE)
+        );
+    }
+
+    private static Actor player(UUID id) {
         var actor = Mockito.mock(Actor.class);
         Mockito.when(actor.isPlayer()).thenReturn(true);
         Mockito.when(actor.getUniqueId()).thenReturn(id);
-        Mockito.when(actor.getName()).thenReturn(name);
         return actor;
     }
 }
