@@ -159,6 +159,11 @@ keys you want to reset and restart the server or proxy. Back up customizations f
 See [Box integration and migration](docs/box-integration.md) for the paired upgrade,
 stock retention settings, and local verification.
 
+## WorldEdit integration on Paper
+
+See [WorldEdit integration](docs/worldedit-integration.md) for the recorded
+event types, their data, and retention settings.
+
 ## Search
 
 - `/kansokusha search ...` searches persisted events in the current instance's DuckDB database.

@@ -11,6 +11,10 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    WorldEdit:
+      load: BEFORE
+      required: false
+      join-classpath: true
 
 permissions:
   kansokusha.command.teleport:

@@ -43,6 +43,7 @@ public final class PaperEventPresenter implements EventPresenter {
         var messages = new ArrayList<Map<String, String>>();
         VIEWS.values().forEach(view -> messages.add(view.sentence().defaultMessages()));
         messages.add(PaperBoxEventView.defaultMessages());
+        messages.add(PaperWorldEditEventView.defaultMessages());
         return List.copyOf(messages);
     }
 
@@ -62,6 +63,17 @@ public final class PaperEventPresenter implements EventPresenter {
             }
             try {
                 return Optional.of(PaperBoxEventView.stock(event,
+                    PaperPayloadNbtCodec.decode(event.payload().get().bytes()), detailed, renderer));
+            } catch (IOException | IllegalArgumentException e) {
+                return Optional.empty();
+            }
+        }
+        if (PaperWorldEditEventView.supports(event.eventType())) {
+            if (event.payload().isEmpty() || event.payload().get().generation().value() != 1) {
+                return Optional.empty();
+            }
+            try {
+                return Optional.of(PaperWorldEditEventView.present(event,
                     PaperPayloadNbtCodec.decode(event.payload().get().bytes()), detailed, renderer));
             } catch (IOException | IllegalArgumentException e) {
                 return Optional.empty();

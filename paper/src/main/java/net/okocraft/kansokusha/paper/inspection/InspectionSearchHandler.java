@@ -9,6 +9,7 @@ import net.okocraft.kansokusha.common.search.EventSearchBackend;
 import net.okocraft.kansokusha.common.search.SearchRequest;
 import net.okocraft.kansokusha.common.search.query.SearchQuery;
 import net.okocraft.kansokusha.paper.builtin.PaperEventPresenter;
+import net.okocraft.kansokusha.paper.builtin.PaperWorldEditOperation;
 import org.bukkit.Server;
 import org.jetbrains.annotations.NotNullByDefault;
 
@@ -75,7 +76,8 @@ public final class InspectionSearchHandler implements InspectionTargetHandler {
                 net.kyori.adventure.key.Key.key("kansokusha", "container_transfer")) : java.util.Set.of(),
                 java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(),
                 java.util.Set.of(), java.util.Set.of(), positions, java.util.Set.of()),
-            SearchQuery.Conditions.empty(),
+            // A WorldEdit event is located at the centre of its range, which is not necessarily a changed block.
+            SearchQuery.Conditions.actions(java.util.Set.copyOf(PaperWorldEditOperation.EVENT_TYPES)),
             SearchQuery.Order.NEWEST,
             OptionalInt.empty()
         );

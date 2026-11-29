@@ -97,6 +97,13 @@ public record SearchQuery(
             );
         }
 
+        public static Conditions actions(Set<Key> actions) {
+            return new Conditions(
+                Set.of(), actions, Set.of(), Set.of(), Set.of(), Set.of(),
+                Set.of(), Set.of(), Set.of(), Set.of(), Set.of()
+            );
+        }
+
         public boolean isEmpty() {
             return this.equals(empty());
         }

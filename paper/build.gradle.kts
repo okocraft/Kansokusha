@@ -28,6 +28,14 @@ repositories {
         url = uri("https://okocraft.github.io/Box/maven/")
         content { includeGroup("net.okocraft.box") }
     }
+    maven {
+        url = uri("https://maven.enginehub.org/repo/")
+        content {
+            includeGroup("com.sk89q.worldedit")
+            includeGroup("com.sk89q.worldedit.worldedit-libs")
+            includeGroupAndSubgroups("org.enginehub")
+        }
+    }
 }
 
 dependencies {
@@ -50,9 +58,17 @@ dependencies {
         compileOnly(libs.box.stick) { isTransitive = false }
     }
     compileOnly(libs.event4j.api)
+    // Provided by WorldEdit at runtime; the integration is optional, so nothing here is packaged.
+    compileOnly(libs.worldedit.core) { isTransitive = false }
+    compileOnly(libs.worldedit.bukkit) { isTransitive = false }
 
     compileOnlyApi(libs.paper)
     testImplementation(libs.paper)
+    // The full transitive set needs more repositories; these are the types that mocking WorldEdit's extents and
+    // actors has to load.
+    testImplementation(libs.worldedit.core) { isTransitive = false }
+    testImplementation(libs.worldedit.libs.core) { isTransitive = false }
+    testImplementation(libs.lin.bus.tree)
     testImplementation(libs.slf4j.api)
     testRuntimeOnly(libs.slf4j.simple)
 
