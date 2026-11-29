@@ -1,7 +1,8 @@
 # WorldEdit integration on Paper
 
-When WorldEdit is enabled on a Paper server, Kansokusha records one summary event per edit
-session, after the session's queued writes have run. WorldEdit is not required; without it nothing
+When WorldEdit is enabled on a Paper server, Kansokusha records a summary event for each edit
+session, after the session's queued writes have run (see below for sessions that are flushed more
+than once). WorldEdit is not required; without it nothing
 is subscribed. FastAsyncWorldEdit is not supported yet: it writes through its own queue instead of
 the extent that WorldEdit's edit session event lets a listener replace, so its sessions cannot be
 counted that way.
@@ -13,9 +14,13 @@ counted that way.
 | `worldedit:undo` | Edit sessions started by the `undo` command |
 | `worldedit:redo` | Edit sessions started by the `redo` command |
 
-The kind is chosen from the last WorldEdit command line the player entered (at most 30 seconds
-earlier). The edit session event itself carries neither a command nor a tool, so a tool such as a
-brush cannot be told apart from an API call and is recorded as `worldedit:edit` without a command.
+The kind is chosen from the WorldEdit command that is being executed when the edit session is created:
+WorldEdit runs a command inside the dispatch of its command event, so Kansokusha associates the command
+with the edit sessions that the same player's command creates on the same thread, and with nothing else.
+Sessions created at any other time (a brush stroke right after `//paste`, an API call by another plugin) or
+on another thread (commands that WorldEdit runs asynchronously) are recorded as `worldedit:edit` without a
+command rather than being attributed to a command that may not have caused them. The edit session event
+itself carries neither a command nor a tool, so a brush stroke cannot be told apart from an API call.
 
 ## Recorded data
 
@@ -28,6 +33,12 @@ brush cannot be told apart from an API call and is recorded as `worldedit:edit` 
   Sessions that change nothing are not recorded.
 - The command line is also searchable text, so `/kansokusha search action worldedit:edit filter replace`
   finds edits by the command, pattern, mask or schematic name written in it.
+
+One event is recorded each time WorldEdit commits the session's queued writes. A command or an API user
+normally commits once per session, but code that flushes a session in the middle (`flushSession()`, changing the
+reorder mode) produces one event per flush. Only block writes are observed: biome changes and entities pasted
+without a block change are not recorded, and a position written more than once in a session counts once per
+successful write.
 
 Block contents are not stored. Use WorldEdit's own history (`//undo`) to restore blocks.
 
@@ -45,5 +56,5 @@ other audit events; otherwise they use `retention.default`.
 ```
 
 Grant `kansokusha.command.search.event.worldedit:edit` (and the other three types) to groups that
-should see the records. `inspect` matches exact block coordinates only and does not show these
-events; search them with `/kansokusha search action worldedit:edit`.
+should see the records. The position of an event is the centre of its range, which is not necessarily a changed
+block, so `inspect` does not show these events; search them with `/kansokusha search action worldedit:edit`.

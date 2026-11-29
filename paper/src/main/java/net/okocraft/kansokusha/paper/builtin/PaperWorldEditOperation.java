@@ -16,14 +16,14 @@ import java.util.Locale;
  */
 @ApiStatus.Internal
 @NotNullByDefault
-enum PaperWorldEditOperation {
+public enum PaperWorldEditOperation {
 
     EDIT("edit"),
     PASTE("paste"),
     UNDO("undo"),
     REDO("redo");
 
-    static final List<Key> EVENT_TYPES = List.of(
+    public static final List<Key> EVENT_TYPES = List.of(
         EDIT.eventType(), PASTE.eventType(), UNDO.eventType(), REDO.eventType());
 
     private final Key eventType;

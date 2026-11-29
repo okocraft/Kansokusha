@@ -62,7 +62,10 @@ class InspectionSearchHandlerTest {
         var request = java.util.Objects.requireNonNull(backend.lastRequest);
         Assertions.assertEquals(Set.of(BREAK), request.constraints().allowedEventTypes());
         Assertions.assertEquals(SearchQuery.Conditions.position(TARGET), request.query().conditions());
-        Assertions.assertTrue(request.query().exclusions().isEmpty());
+        // WorldEdit events sit at the centre of their range, so they are not a history of this block.
+        Assertions.assertEquals(
+            java.util.Set.copyOf(net.okocraft.kansokusha.paper.builtin.PaperWorldEditOperation.EVENT_TYPES),
+            request.query().exclusions().actions());
         Assertions.assertEquals(SearchQuery.Order.NEWEST, request.query().order());
         Assertions.assertEquals(SearchCommandSupport.PLAYER_DEFAULT_LIMIT, request.limit());
         Assertions.assertTrue(request.cursor().isEmpty());

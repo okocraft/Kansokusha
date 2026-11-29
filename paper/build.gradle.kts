@@ -33,7 +33,7 @@ repositories {
         content {
             includeGroup("com.sk89q.worldedit")
             includeGroup("com.sk89q.worldedit.worldedit-libs")
-            includeGroup("org.enginehub")
+            includeGroupAndSubgroups("org.enginehub")
         }
     }
 }
@@ -64,6 +64,10 @@ dependencies {
 
     compileOnlyApi(libs.paper)
     testImplementation(libs.paper)
+    testImplementation(libs.worldedit.core) { isTransitive = false }
+    // The types that WorldEdit blocks and extents refer to; the tests only need them to be loadable.
+    testImplementation(libs.lin.bus.tree)
+    testImplementation(libs.worldedit.libs.core) { isTransitive = false }
     testImplementation(libs.slf4j.api)
     testRuntimeOnly(libs.slf4j.simple)
 

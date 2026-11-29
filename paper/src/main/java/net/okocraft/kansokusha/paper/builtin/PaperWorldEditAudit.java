@@ -31,10 +31,8 @@ import org.jetbrains.annotations.NotNullByDefault;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Clock;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 /**
@@ -48,18 +46,13 @@ import java.util.logging.Level;
 @NotNullByDefault
 public final class PaperWorldEditAudit {
 
-    /** How long a command stays associated with edit sessions that start after it, for example queued FAWE edits. */
-    static final long COMMAND_TTL_MILLIS = 30_000L;
-
-    private static final int COMMAND_CACHE_CLEANUP_SIZE = 256;
-
     private final KansokushaApi api;
     private final EventSearchBackend searchBackend;
     private final Key serverKey;
     private final Clock clock;
-    private final Map<UUID, PendingCommand> commands = new ConcurrentHashMap<>();
+    private final PaperWorldEditCommandScope commandScope = new PaperWorldEditCommandScope();
 
-    private PaperWorldEditAudit(KansokushaApi api, Key serverKey, Clock clock) {
+    PaperWorldEditAudit(KansokushaApi api, Key serverKey, Clock clock) {
         this.api = Objects.requireNonNull(api, "api");
         this.searchBackend = EventSearchBackend.require(api);
         this.serverKey = Objects.requireNonNull(serverKey, "serverKey");
@@ -79,17 +72,19 @@ public final class PaperWorldEditAudit {
         return () -> bus.unregister(audit);
     }
 
+    /** Opens the command scope before WorldEdit runs the command. */
     @Subscribe(priority = EventHandler.Priority.VERY_EARLY)
-    public void onCommand(CommandEvent event) {
+    public void onCommandStart(CommandEvent event) {
         var actor = event.getActor();
-        if (actor == null || !actor.isPlayer()) {
-            return;
+        if (actor != null && actor.isPlayer()) {
+            this.commandScope.enter(actor.getUniqueId(), event.getArguments());
         }
-        var now = this.clock.millis();
-        if (this.commands.size() >= COMMAND_CACHE_CLEANUP_SIZE) {
-            this.commands.values().removeIf(command -> command.expired(now));
-        }
-        this.commands.put(actor.getUniqueId(), new PendingCommand(event.getArguments(), now));
+    }
+
+    /** Closes the scope after the command ran, even when it was cancelled or failed. */
+    @Subscribe(priority = EventHandler.Priority.VERY_LATE)
+    public void onCommandEnd(CommandEvent event) {
+        this.commandScope.exit();
     }
 
     @Subscribe(priority = EventHandler.Priority.VERY_LATE)
@@ -110,18 +105,22 @@ public final class PaperWorldEditAudit {
             return;
         }
 
-        String command = null;
+        event.setExtent(this.wrap(event.getExtent(), actor, PaperKansokusha.key(bukkitWorld.getKey())));
+    }
+
+    /**
+     * Wraps the extent of a new edit session. The session is associated with the command that is being executed on
+     * the current thread for the same player, if any.
+     */
+    Extent wrap(Extent extent, @Nullable Actor actor, Key worldKey) {
         UUID playerId = null;
+        String command = null;
         if (actor != null && actor.isPlayer()) {
             playerId = actor.getUniqueId();
-            var pending = this.commands.get(playerId);
-            if (pending != null && !pending.expired(this.clock.millis())) {
-                command = pending.command();
-            }
+            command = this.commandScope.commandOf(playerId);
         }
-        var session = new Session(
-            PaperWorldEditOperation.of(command), command, actor, playerId, PaperKansokusha.key(bukkitWorld.getKey()));
-        event.setExtent(new Tracker(event.getExtent(), this, session));
+        var session = new Session(PaperWorldEditOperation.of(command), command, actor, playerId, worldKey);
+        return new Tracker(extent, this, session);
     }
 
     private void report(Session session, Bounds bounds) {
@@ -167,12 +166,6 @@ public final class PaperWorldEditAudit {
     }
 
     private record Bounds(int blocks, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-    }
-
-    private record PendingCommand(String command, long receivedAtMillis) {
-        boolean expired(long nowMillis) {
-            return nowMillis - this.receivedAtMillis > COMMAND_TTL_MILLIS;
-        }
     }
 
     /**
