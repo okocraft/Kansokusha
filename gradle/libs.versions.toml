@@ -17,9 +17,7 @@ junit = "6.1.3"
 mockito = "5.24.0"
 slf4j = "2.0.20"
 
-paperweight-userdev = "2.0.0-beta.24"
-run-server = "3.1.0"
-gradle-plugins = "1.9.0"
+gradle-plugins = "2.0.0-beta.3"
 
 [libraries]
 box-api = { module = "net.okocraft.box:box-api", version.ref = "box" }
@@ -51,8 +49,6 @@ slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
 
 [plugins]
 
-paperweight-userdev = { id = "io.papermc.paperweight.userdev", version.ref = "paperweight-userdev" }
-run-server = { id = "xyz.jpenilla.run-paper", version.ref = "run-server" }
-run-velocity = { id = "xyz.jpenilla.run-velocity", version.ref = "run-server" }
-bundler = { id = "dev.siroshun.gradle.plugins.bundler", version.ref = "gradle-plugins" }
 jcommon = { id = "dev.siroshun.gradle.plugins.jcommon", version.ref = "gradle-plugins" }
+paperNms = { id = "dev.siroshun.gradle.plugins.paper-nms", version.ref = "gradle-plugins" }
+velocityPlugin = { id = "dev.siroshun.gradle.plugins.velocity-plugin", version.ref = "gradle-plugins" }
