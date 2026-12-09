@@ -6,9 +6,7 @@ import java.util.Properties
 import java.util.zip.ZipFile
 
 plugins {
-    alias(libs.plugins.bundler)
-    alias(libs.plugins.paperweight.userdev)
-    alias(libs.plugins.run.server)
+    alias(libs.plugins.paperNms)
 }
 
 apply(from = rootProject.file("gradle/merge-languages.gradle.kts"))
@@ -17,6 +15,8 @@ val paperApiVersion = libs.versions.paper.get()
 val minecraftVersion = paperApiVersion.substringBefore(".build.")
 val paperBuild = paperApiVersion.substringAfter(".build.").substringBefore('-').toInt()
 val externalApiTestDirectory = layout.buildDirectory.dir("paper-external-api-integration")
+// The fixture project has to be evaluated for its jar task to exist.
+evaluationDependsOn(":kansokusha-paper-test-plugin")
 val externalApiFixtureJar = project(":kansokusha-paper-test-plugin")
     .tasks.named<Jar>("jar")
 val paperShadowJar = tasks.named<ShadowJar>("shadowJar")
@@ -24,6 +24,7 @@ val paperShadowJar = tasks.named<ShadowJar>("shadowJar")
 val boxCheckout = providers.gradleProperty("boxCheckout")
 
 repositories {
+    mavenCentral()
     maven {
         url = uri("https://okocraft.github.io/Box/maven/")
         content { includeGroup("net.okocraft.box") }
@@ -38,8 +39,20 @@ repositories {
     }
 }
 
+paperPlugin {
+    paper(libs.paper)
+    paperDescriptor()
+    jarName = "Kansokusha-Paper-${project.version}"
+}
+
+tests {
+    junit(libs.junit.bom)
+    mockito(libs.mockito)
+}
+
 dependencies {
     implementation(projects.kansokushaCommon)
+    implementation(libs.mcmsgdef)
 
     // Compile against the published API. At runtime the integration also checks for the new Stick snapshot.
     if (boxCheckout.isPresent) {
@@ -62,8 +75,6 @@ dependencies {
     compileOnly(libs.worldedit.core) { isTransitive = false }
     compileOnly(libs.worldedit.bukkit) { isTransitive = false }
 
-    compileOnlyApi(libs.paper)
-    testImplementation(libs.paper)
     // The full transitive set needs more repositories; these are the types that mocking WorldEdit's extents and
     // actors has to load.
     testImplementation(libs.worldedit.core) { isTransitive = false }
@@ -71,13 +82,6 @@ dependencies {
     testImplementation(libs.lin.bus.tree)
     testImplementation(libs.slf4j.api)
     testRuntimeOnly(libs.slf4j.simple)
-
-    paperweight.paperDevBundle(libs.versions.paper.get())
-}
-
-bundler {
-    copyToRootBuildDirectory("Kansokusha-Paper-${project.version}")
-    replacePluginVersionForPaper(project.version)
 }
 
 tasks {
@@ -87,7 +91,6 @@ tasks {
     }
 
     runServer {
-        minecraftVersion(minecraftVersion)
         build(paperBuild)
         systemProperty("com.mojang.eula.agree", "true")
         systemProperty("paper.disable-plugin-rewriting", "true")

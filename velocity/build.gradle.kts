@@ -6,37 +6,43 @@ import java.util.Properties
 import java.util.zip.ZipFile
 
 plugins {
-    alias(libs.plugins.bundler)
-    alias(libs.plugins.run.velocity)
+    alias(libs.plugins.velocityPlugin)
 }
 
 apply(from = rootProject.file("gradle/merge-languages.gradle.kts"))
 
 val externalApiTestDirectory = layout.buildDirectory.dir("velocity-external-api-integration")
+// The fixture project has to be evaluated for its jar task to exist.
+evaluationDependsOn(":kansokusha-velocity-test-plugin")
 val externalApiFixtureJar = project(":kansokusha-velocity-test-plugin")
     .tasks.named<Jar>("jar")
 val velocityShadowJar = tasks.named<ShadowJar>("shadowJar")
 
-jcommon {
-    setupPaperRepository()
+repositories {
+    mavenCentral()
+}
+
+velocityPlugin {
+    velocity(libs.velocity)
+    jarName = "Kansokusha-Velocity-${project.version}"
+}
+
+tests {
+    junit(libs.junit.bom)
+    mockito(libs.mockito)
 }
 
 dependencies {
     implementation(projects.kansokushaCommon)
-    compileOnly(libs.velocity)
-    testImplementation(libs.velocity)
-}
+    implementation(libs.mcmsgdef)
 
-bundler {
-    copyToRootBuildDirectory("Kansokusha-Velocity-${project.version}")
-    replacePluginVersionForVelocity(project.version)
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.adventure.api)
+    testImplementation(libs.adventure.minimessage)
+    testImplementation(libs.configurate.yaml)
 }
 
 tasks {
-    runVelocity {
-        velocityVersion(libs.versions.velocity.get())
-    }
-
     val velocityExternalApiIntegrationTest = register<RunVelocity>(
         "velocityExternalApiIntegrationTest"
     ) {
