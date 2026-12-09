@@ -2,8 +2,8 @@ package net.okocraft.kansokusha.paper.builtin;
 
 import net.kyori.adventure.key.Key;
 import net.minecraft.world.level.block.Blocks;
-import net.okocraft.kansokusha.api.position.BlockPosition;
 import net.okocraft.kansokusha.api.actor.PlayerActor;
+import net.okocraft.kansokusha.api.position.BlockPosition;
 import org.bukkit.GameRules;
 import org.bukkit.Material;
 import org.bukkit.block.Block;

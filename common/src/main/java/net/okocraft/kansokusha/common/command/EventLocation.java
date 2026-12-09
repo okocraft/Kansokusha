@@ -5,6 +5,7 @@ import net.kyori.adventure.text.Component;
 import net.okocraft.kansokusha.api.position.BlockPosition;
 import net.okocraft.kansokusha.common.search.SearchPage;
 import net.okocraft.kansokusha.common.search.query.SearchQuery;
+
 import java.util.Optional;
 
 public record EventLocation(Optional<Key> world, Optional<BlockPosition> position, Optional<Key> server) {

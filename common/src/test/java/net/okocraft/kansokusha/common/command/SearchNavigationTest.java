@@ -2,6 +2,7 @@ package net.okocraft.kansokusha.common.command;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
 import java.util.UUID;
 
 class SearchNavigationTest {
