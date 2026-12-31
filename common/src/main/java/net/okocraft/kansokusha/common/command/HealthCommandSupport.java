@@ -54,14 +54,14 @@ public final class HealthCommandSupport {
         lines.add(HealthCommandMessages.STORED_HEADER.asComponent());
         statistics.entrySet().stream()
             .sorted(Map.Entry.<Key, EventTypeStatistics>comparingByValue(
-                Comparator.comparingLong(EventTypeStatistics::count).reversed()
+                Comparator.comparingLong(EventTypeStatistics::bytes).reversed()
             ).thenComparing(entry -> entry.getKey().asString()))
             .forEach(entry -> {
                 var value = entry.getValue();
                 lines.add(HealthCommandMessages.STORED_LINE.apply(
                     Component.text(entry.getKey().asString()),
                     Component.text(String.format(Locale.ROOT, "%,d", value.count())),
-                    Component.text(formatShare(value.count(), total)),
+                    Component.text(formatShare(value.count(), total) + ", " + formatBytes(value.bytes())),
                     Component.text(String.format(Locale.ROOT, "%,d", value.recent())),
                     Component.text(formatInstant(value.latest()))
                 ));

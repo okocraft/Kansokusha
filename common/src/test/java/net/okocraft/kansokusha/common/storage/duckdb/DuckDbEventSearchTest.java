@@ -9,7 +9,6 @@ import net.okocraft.kansokusha.api.event.EventPayload;
 import net.okocraft.kansokusha.api.event.EventSubmission;
 import net.okocraft.kansokusha.api.event.PayloadGeneration;
 import net.okocraft.kansokusha.api.position.BlockPosition;
-import net.okocraft.kansokusha.common.search.EventTypeStatistics;
 import net.okocraft.kansokusha.common.search.SearchPage;
 import net.okocraft.kansokusha.common.search.SearchRequest;
 import net.okocraft.kansokusha.common.search.query.SearchQuery;
@@ -126,13 +125,17 @@ class DuckDbEventSearchTest {
 
             storage.append(List.of(
                 queued(event(AUDIT, NOW.minusSeconds(60), OVERWORLD, new BlockPosition(10, 64, 20), new PlayerActor(PLAYER_ONE), STONE), null),
-                queued(event(AUDIT, NOW, OVERWORLD, new BlockPosition(11, 64, 20), new PlayerActor(PLAYER_ONE), STONE), null)
+                queued(event(AUDIT, NOW, OVERWORLD, new BlockPosition(11, 64, 20), new PlayerActor(PLAYER_ONE), STONE), "abcd")
             ));
 
-            Assertions.assertEquals(
-                java.util.Map.of(AUDIT, new EventTypeStatistics(2, 1, Optional.of(NOW))),
-                storage.eventStatisticsByType(NOW)
-            );
+            var statistics = storage.eventStatisticsByType(NOW);
+            Assertions.assertEquals(java.util.Set.of(AUDIT), statistics.keySet());
+            var audit = statistics.get(AUDIT);
+            Assertions.assertEquals(2, audit.count());
+            Assertions.assertEquals(1, audit.recent());
+            Assertions.assertEquals(Optional.of(NOW), audit.latest());
+            // The payloads and the 4-byte search text are counted.
+            Assertions.assertTrue(audit.bytes() >= 4 + 2);
         }
     }
 

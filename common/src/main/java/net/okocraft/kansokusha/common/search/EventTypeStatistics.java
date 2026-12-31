@@ -13,10 +13,11 @@ import java.util.Optional;
  * @param count  the number of persisted events
  * @param recent the number of persisted events that occurred within the recent window
  * @param latest when the newest persisted event occurred, if any
+ * @param bytes  the size of the persisted payloads and search texts
  */
 @ApiStatus.Internal
 @NotNullByDefault
-public record EventTypeStatistics(long count, long recent, Optional<Instant> latest) {
+public record EventTypeStatistics(long count, long recent, Optional<Instant> latest, long bytes) {
 
     public EventTypeStatistics {
         Objects.requireNonNull(latest, "latest");
