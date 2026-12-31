@@ -355,13 +355,27 @@ public final class DuckDbStorageImpl implements Storage {
             playerNames = rows.getLong(1);
         }
 
+        long usedBytes = 0;
+        long freeBytes = 0;
+        try (var statement = this.connection.createStatement();
+             var rows = statement.executeQuery(
+                 "SELECT block_size * used_blocks, block_size * free_blocks FROM pragma_database_size() WHERE database_name = current_database()"
+             )) {
+            if (rows.next()) {
+                usedBytes = rows.getLong(1);
+                freeBytes = rows.getLong(2);
+            }
+        }
+
         return new DatabaseHealth.Stored(
             events,
             playerNames,
             oldest,
             newest,
             fileSize(this.filepath),
-            fileSize(this.filepath.resolveSibling(this.filepath.getFileName() + ".wal"))
+            fileSize(this.filepath.resolveSibling(this.filepath.getFileName() + ".wal")),
+            usedBytes,
+            freeBytes
         );
     }
 

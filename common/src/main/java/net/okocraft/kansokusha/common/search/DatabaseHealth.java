@@ -28,6 +28,9 @@ public record DatabaseHealth(Stored stored, Queue queue) {
      * @param newestEvent when the newest persisted event occurred, if any
      * @param databaseBytes the size of the database file
      * @param walBytes    the size of the write-ahead log that has not been checkpointed yet
+     * @param usedBytes   the space inside the database file that holds data
+     * @param freeBytes   the space inside the database file that holds no data; DuckDB reuses it for new
+     *                    data but does not shrink the file to give it back
      */
     public record Stored(
         long events,
@@ -35,7 +38,9 @@ public record DatabaseHealth(Stored stored, Queue queue) {
         Optional<Instant> oldestEvent,
         Optional<Instant> newestEvent,
         long databaseBytes,
-        long walBytes
+        long walBytes,
+        long usedBytes,
+        long freeBytes
     ) {
 
         public Stored {

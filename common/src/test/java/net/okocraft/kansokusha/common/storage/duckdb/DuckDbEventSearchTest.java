@@ -114,6 +114,8 @@ class DuckDbEventSearchTest {
             Assertions.assertEquals(Optional.of(NOW.plusSeconds(5)), health.newestEvent());
             Assertions.assertTrue(health.databaseBytes() > 0);
             Assertions.assertTrue(health.walBytes() >= 0);
+            Assertions.assertTrue(health.usedBytes() >= 0);
+            Assertions.assertTrue(health.freeBytes() >= 0);
         }
     }
 

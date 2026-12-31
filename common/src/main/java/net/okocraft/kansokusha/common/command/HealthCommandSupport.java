@@ -83,6 +83,8 @@ public final class HealthCommandSupport {
             line(HealthCommandMessages.OLDEST_EVENT, Component.text(formatInstant(stored.oldestEvent()))),
             line(HealthCommandMessages.NEWEST_EVENT, Component.text(formatInstant(stored.newestEvent()))),
             line(HealthCommandMessages.DATABASE_SIZE, Component.text(formatBytes(stored.databaseBytes()))),
+            line(HealthCommandMessages.USED_SPACE, Component.text(formatBytes(stored.usedBytes()))),
+            line(HealthCommandMessages.FREE_SPACE, Component.text(formatBytes(stored.freeBytes()))),
             line(HealthCommandMessages.WAL_SIZE, Component.text(formatBytes(stored.walBytes()))),
             line(HealthCommandMessages.QUEUE, Component.text(queue.queued() + " / " + queue.capacity())),
             line(HealthCommandMessages.LOST, warning(queue.lost())),
