@@ -45,6 +45,12 @@ public final class HealthCommandMessages {
     public static final MessageKey DATABASE_SIZE = DEFINER
         .define("kansokusha.command.health.label.database-size", "Database file size");
 
+    public static final MessageKey USED_SPACE = DEFINER
+        .define("kansokusha.command.health.label.used-space", "Used space in database file");
+
+    public static final MessageKey FREE_SPACE = DEFINER
+        .define("kansokusha.command.health.label.free-space", "Reusable space in database file");
+
     public static final MessageKey WAL_SIZE = DEFINER
         .define("kansokusha.command.health.label.wal-size", "Write-ahead log size");
 

@@ -31,7 +31,7 @@ class HealthCommandSupportTest {
     @Test
     void testHealthIsRendered() {
         var health = new DatabaseHealth(
-            new DatabaseHealth.Stored(1234, 56, Optional.of(OLDEST), Optional.of(NEWEST), 5 * 1024 * 1024, 0),
+            new DatabaseHealth.Stored(1234, 56, Optional.of(OLDEST), Optional.of(NEWEST), 5 * 1024 * 1024, 0, 3 * 1024 * 1024, 2 * 1024 * 1024),
             new DatabaseHealth.Queue(3, 10000, 0, 7)
         );
         var sent = new ArrayList<Component>();
@@ -45,6 +45,8 @@ class HealthCommandSupportTest {
             line(HealthCommandMessages.OLDEST_EVENT, Component.text("2026-09-01T00:00:00Z")),
             line(HealthCommandMessages.NEWEST_EVENT, Component.text("2026-09-27T12:30:00Z")),
             line(HealthCommandMessages.DATABASE_SIZE, Component.text("5.0 MiB")),
+            line(HealthCommandMessages.USED_SPACE, Component.text("3.0 MiB")),
+            line(HealthCommandMessages.FREE_SPACE, Component.text("2.0 MiB")),
             line(HealthCommandMessages.WAL_SIZE, Component.text("0 B")),
             line(HealthCommandMessages.QUEUE, Component.text("3 / 10000")),
             line(HealthCommandMessages.LOST, Component.text(0L, NamedTextColor.AQUA)),
@@ -75,7 +77,7 @@ class HealthCommandSupportTest {
     @Test
     void testEmptyDatabaseShowsPlaceholderForTimes() {
         var health = new DatabaseHealth(
-            new DatabaseHealth.Stored(0, 0, Optional.empty(), Optional.empty(), 0, 0),
+            new DatabaseHealth.Stored(0, 0, Optional.empty(), Optional.empty(), 0, 0, 0, 0),
             new DatabaseHealth.Queue(0, 10, 0, 0)
         );
         var sent = new ArrayList<Component>();
