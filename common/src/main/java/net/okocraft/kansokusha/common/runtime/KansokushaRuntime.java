@@ -7,6 +7,7 @@ import net.okocraft.kansokusha.api.event.EventSubmission;
 import net.okocraft.kansokusha.api.event.EventTypeDefinition;
 import net.okocraft.kansokusha.api.event.PayloadGeneration;
 import net.okocraft.kansokusha.common.config.KansokushaConfig;
+import net.okocraft.kansokusha.common.search.DailyStatistics;
 import net.okocraft.kansokusha.common.search.DatabaseHealth;
 import net.okocraft.kansokusha.common.search.EventDetail;
 import net.okocraft.kansokusha.common.search.EventSearchBackend;
@@ -412,6 +413,23 @@ public final class KansokushaRuntime implements KansokushaApi, EventSearchBacken
             this.callbackExecutor.execute(() -> {
                 try {
                     result.complete(this.storage.eventStatisticsByType(Instant.now().minus(RECENT_WINDOW)));
+                } catch (SQLException | RuntimeException e) {
+                    result.completeExceptionally(e);
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            result.completeExceptionally(e);
+        }
+        return result;
+    }
+
+    @Override
+    public CompletableFuture<List<DailyStatistics>> storedDailyStatistics(@Nullable Key eventType) {
+        var result = new CompletableFuture<List<DailyStatistics>>();
+        try {
+            this.callbackExecutor.execute(() -> {
+                try {
+                    result.complete(this.storage.dailyStatistics(eventType));
                 } catch (SQLException | RuntimeException e) {
                     result.completeExceptionally(e);
                 }

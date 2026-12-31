@@ -5,6 +5,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.okocraft.kansokusha.api.event.EventSubmission;
+import net.okocraft.kansokusha.common.search.DailyStatistics;
 import net.okocraft.kansokusha.common.search.DatabaseHealth;
 import net.okocraft.kansokusha.common.search.EventDetail;
 import net.okocraft.kansokusha.common.search.EventSearchBackend;
@@ -14,8 +15,10 @@ import net.okocraft.kansokusha.common.search.SearchPage;
 import net.okocraft.kansokusha.common.search.SearchRequest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -98,6 +101,34 @@ class HealthCommandSupportTest {
         );
 
         Assertions.assertEquals(List.of(HealthCommandMessages.FAILED.asComponent()), sent);
+    }
+
+    @Test
+    void testDailyStatisticsAreRendered() {
+        var sent = new ArrayList<Component>();
+        var backend = Mockito.mock(EventSearchBackend.class);
+        var type = Key.key("kansokusha", "fluid_change");
+        Mockito.when(backend.storedDailyStatistics(type)).thenReturn(
+            CompletableFuture.completedFuture(List.of(new DailyStatistics(LocalDate.of(2026, 12, 31), 1234, 2048)))
+        );
+
+        HealthCommandSupport.executeDaily(backend, "kansokusha:fluid_change", sent::add);
+
+        Assertions.assertEquals(List.of(
+            HealthCommandMessages.DAILY_HEADER.apply(Component.text("kansokusha:fluid_change")),
+            HealthCommandMessages.DAILY_LINE.apply(
+                Component.text("2026-12-31"), Component.text("1,234"), Component.text("2.0 KiB")
+            )
+        ), sent);
+    }
+
+    @Test
+    void testDailyStatisticsRejectsInvalidEventType() {
+        var sent = new ArrayList<Component>();
+
+        HealthCommandSupport.executeDaily(backend(CompletableFuture.failedFuture(new IllegalStateException())), "fluid_change", sent::add);
+
+        Assertions.assertEquals(List.of(HealthCommandMessages.INVALID_EVENT_TYPE.asComponent()), sent);
     }
 
     @Test

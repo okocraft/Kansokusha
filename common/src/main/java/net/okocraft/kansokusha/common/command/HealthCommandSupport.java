@@ -8,6 +8,7 @@ import net.okocraft.kansokusha.common.search.DatabaseHealth;
 import net.okocraft.kansokusha.common.search.EventSearchBackend;
 import net.okocraft.kansokusha.common.search.EventTypeStatistics;
 import org.jetbrains.annotations.NotNullByDefault;
+import org.jetbrains.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -19,7 +20,8 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * Implements {@code /kansokusha admin health}, which shows the state of the event database.
+ * Implements {@code /kansokusha admin health}, which shows the state of the event database and where its
+ * size comes from.
  */
 @NotNullByDefault
 public final class HealthCommandSupport {
@@ -45,6 +47,35 @@ public final class HealthCommandSupport {
                 return;
             }
             renderStored(statistics).forEach(sendMessage);
+        });
+    }
+
+    /**
+     * @param eventType the event type to count as {@code namespace:value}, or {@code null} for all types
+     */
+    public static void executeDaily(EventSearchBackend backend, @Nullable String eventType, Consumer<Component> sendMessage) {
+        Key key = null;
+        if (eventType != null) {
+            if (eventType.indexOf(':') < 0 || !Key.parseable(eventType)) {
+                sendMessage.accept(HealthCommandMessages.INVALID_EVENT_TYPE.asComponent());
+                return;
+            }
+            key = Key.key(eventType);
+        }
+        var typeLabel = key == null
+            ? HealthCommandMessages.DAILY_ALL_TYPES.asComponent()
+            : Component.text(key.asString());
+        backend.storedDailyStatistics(key).whenComplete((days, failure) -> {
+            if (failure != null) {
+                sendMessage.accept(HealthCommandMessages.FAILED.asComponent());
+                return;
+            }
+            sendMessage.accept(HealthCommandMessages.DAILY_HEADER.apply(typeLabel));
+            days.forEach(day -> sendMessage.accept(HealthCommandMessages.DAILY_LINE.apply(
+                Component.text(day.day().toString()),
+                Component.text(String.format(Locale.ROOT, "%,d", day.count())),
+                Component.text(formatBytes(day.bytes()))
+            )));
         });
     }
 

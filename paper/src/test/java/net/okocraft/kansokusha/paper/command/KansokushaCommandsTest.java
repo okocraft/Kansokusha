@@ -91,6 +91,22 @@ class KansokushaCommandsTest {
     }
 
     @Test
+    void testHealthDailyCommandIsWired() throws Exception {
+        var console = Mockito.mock(ConsoleCommandSender.class);
+        TestSources.grant(console, "kansokusha.command", "kansokusha.command.admin.health");
+        Mockito.when(this.backend.storedDailyStatistics(Mockito.any()))
+            .thenReturn(java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("closed")));
+
+        Assertions.assertEquals(1, this.tester.execute(TestSources.ofSenderOnly(console), "kansokusha admin health daily"));
+        Assertions.assertEquals(
+            1,
+            this.tester.execute(TestSources.ofSenderOnly(console), "kansokusha admin health daily kansokusha:fluid_change")
+        );
+        Mockito.verify(console, Mockito.times(2))
+            .sendMessage(net.okocraft.kansokusha.common.command.HealthCommandMessages.FAILED.asComponent());
+    }
+
+    @Test
     void testSubcommandsAreWiredUnderKansokushaRoot() {
         var command = KansokushaCommands.createCommand(
             this.backend,

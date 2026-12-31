@@ -1,6 +1,7 @@
 package net.okocraft.kansokusha.common.storage;
 
 import net.kyori.adventure.key.Key;
+import net.okocraft.kansokusha.common.search.DailyStatistics;
 import net.okocraft.kansokusha.common.search.DatabaseHealth;
 import net.okocraft.kansokusha.common.search.EventDetail;
 import net.okocraft.kansokusha.common.search.EventTypeStatistics;
@@ -8,6 +9,7 @@ import net.okocraft.kansokusha.common.search.SearchMetadata;
 import net.okocraft.kansokusha.common.search.SearchPage;
 import net.okocraft.kansokusha.common.search.SearchRequest;
 import org.jetbrains.annotations.NotNullByDefault;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -406,6 +408,11 @@ public final class DuckDbStorage {
         @Override
         public Map<Key, EventTypeStatistics> eventStatisticsByType(Instant recentSince) throws SQLException {
             return this.delegate.eventStatisticsByType(recentSince);
+        }
+
+        @Override
+        public List<DailyStatistics> dailyStatistics(@Nullable Key eventType) throws SQLException {
+            return this.delegate.dailyStatistics(eventType);
         }
 
         @Override
