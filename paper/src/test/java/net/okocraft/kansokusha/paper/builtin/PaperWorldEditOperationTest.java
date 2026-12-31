@@ -1,5 +1,6 @@
 package net.okocraft.kansokusha.paper.builtin;
 
+import net.kyori.adventure.key.Key;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,10 +34,18 @@ class PaperWorldEditOperationTest {
 
     @Test
     void testEventTypesAreInTheWorldEditNamespace() {
-        Assertions.assertEquals(4, PaperWorldEditOperation.EVENT_TYPES.size());
+        Assertions.assertEquals(5, PaperWorldEditOperation.EVENT_TYPES.size());
         for (var operation : PaperWorldEditOperation.values()) {
+            if (operation == PaperWorldEditOperation.FAWE_EDIT) {
+                continue;
+            }
             Assertions.assertEquals("worldedit", operation.eventType().namespace());
             Assertions.assertEquals(operation.name().toLowerCase(Locale.ROOT), operation.eventType().value());
         }
+    }
+
+    @Test
+    void testFaweSessionsHaveTheirOwnEventType() {
+        Assertions.assertEquals(Key.key("fawe", "edit"), PaperWorldEditOperation.FAWE_EDIT.eventType());
     }
 }

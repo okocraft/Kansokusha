@@ -325,7 +325,7 @@ class PaperEventPresenterTest {
         for (var operation : PaperWorldEditOperation.values()) {
             var payload = new CompoundTag();
             payload.putInt("blocks", 1);
-            var content = new PaperEventPresenter().present(worldEdit(operation.eventType().value(), payload), false, this.renderer);
+            var content = new PaperEventPresenter().present(worldEdit(operation.eventType(), payload), false, this.renderer);
             Assertions.assertTrue(content.isPresent(), operation.eventType().value());
             Assertions.assertTrue(plain(content.get().summary(), Locale.ENGLISH).contains(operation.eventType().value()));
             // Without a recorded command or range, only the always-present lines are shown.
@@ -359,7 +359,11 @@ class PaperEventPresenterTest {
     }
 
     private static SearchPage.Event worldEdit(String operation, CompoundTag payload) {
-        return new SearchPage.Event(UUID.randomUUID(), Key.key("worldedit", operation), NOW, Optional.empty(),
+        return worldEdit(Key.key("worldedit", operation), payload);
+    }
+
+    private static SearchPage.Event worldEdit(Key eventType, CompoundTag payload) {
+        return new SearchPage.Event(UUID.randomUUID(), eventType, NOW, Optional.empty(),
             Optional.of(Key.key("minecraft:overworld")), Optional.of(new BlockPosition(1, 64, 2)),
             Optional.of(new PlayerActor(UUID.randomUUID())), Optional.of("Alice"), Optional.empty(),
             Optional.empty(), Optional.of(new StoredPayload(PayloadGeneration.FIRST, PaperPayloadNbtCodec.encode(payload))));

@@ -12,7 +12,8 @@ import java.util.Locale;
  * The kind of a WorldEdit edit session, derived from the command that created it.
  *
  * <p>The edit session event carries no command or tool, so sessions that no recognized command created,
- * such as brush strokes and API calls, are {@link #EDIT}.</p>
+ * such as brush strokes and API calls, are {@link #EDIT}. FastAsyncWorldEdit runs its commands on its own threads,
+ * so its sessions are never attributed to a command and are always {@link #FAWE_EDIT}.</p>
  */
 @ApiStatus.Internal
 @NotNullByDefault
@@ -21,15 +22,20 @@ public enum PaperWorldEditOperation {
     EDIT("edit"),
     PASTE("paste"),
     UNDO("undo"),
-    REDO("redo");
+    REDO("redo"),
+    FAWE_EDIT(Key.key("fawe", "edit"));
 
     public static final List<Key> EVENT_TYPES = List.of(
-        EDIT.eventType(), PASTE.eventType(), UNDO.eventType(), REDO.eventType());
+        EDIT.eventType(), PASTE.eventType(), UNDO.eventType(), REDO.eventType(), FAWE_EDIT.eventType());
 
     private final Key eventType;
 
     PaperWorldEditOperation(String name) {
-        this.eventType = Key.key("worldedit", name);
+        this(Key.key("worldedit", name));
+    }
+
+    PaperWorldEditOperation(Key eventType) {
+        this.eventType = eventType;
     }
 
     Key eventType() {

@@ -115,6 +115,7 @@ retention:
         - worldedit:paste
         - worldedit:undo
         - worldedit:redo
+        - fawe:edit
     short:
       duration: P7D
       event-types:
