@@ -59,6 +59,19 @@ class KansokushaCommandsTest {
     }
 
     @Test
+    void testHealthDailyCommandIsWired() throws Exception {
+        ConsoleCommandSource console = TestSources.console();
+        TestSources.grant(console, "kansokusha.command", "kansokusha.command.admin.health");
+        Mockito.when(this.backend.storedDailyStatistics(Mockito.any()))
+            .thenReturn(java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("closed")));
+
+        Assertions.assertEquals(1, this.tester.execute(console, "kansokusha admin health daily"));
+        Assertions.assertEquals(1, this.tester.execute(console, "kansokusha admin health daily kansokusha:fluid_change"));
+        Mockito.verify(console, Mockito.times(2))
+            .sendMessage(net.okocraft.kansokusha.common.command.HealthCommandMessages.FAILED.asComponent());
+    }
+
+    @Test
     void testAliasesSkipLabelsAlreadyRegistered() {
         Assertions.assertArrayEquals(new String[]{"vka"}, KansokushaCommands.availableAliases(label -> false));
         Assertions.assertArrayEquals(new String[0], KansokushaCommands.availableAliases("vka"::equals));

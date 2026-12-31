@@ -5,6 +5,7 @@ import net.okocraft.kansokusha.api.KansokushaApi;
 import net.okocraft.kansokusha.api.event.EventSubmission;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNullByDefault;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -53,6 +54,16 @@ public interface EventSearchBackend {
      * so it can take a long time on a large database.
      */
     default CompletableFuture<Map<Key, EventTypeStatistics>> storedEventStatistics() {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("Event statistics are unavailable"));
+    }
+
+    /**
+     * Summarizes the persisted events by the UTC day they occurred on, oldest first, limited to the most
+     * recent days that have events. Like {@link #storedEventStatistics()}, this scans every event.
+     *
+     * @param eventType only events of this type are counted, or all events if {@code null}
+     */
+    default CompletableFuture<List<DailyStatistics>> storedDailyStatistics(@Nullable Key eventType) {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("Event statistics are unavailable"));
     }
 

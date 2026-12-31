@@ -149,6 +149,9 @@ size of its payloads and search texts, the count of the last 24 hours and the ti
 largest first; it scans the
 whole events table on a separate connection, so it does not block writes but can take a while on
 a large database.
+`/kansokusha admin health daily [event-type]` lists the number of the stored events and the size of their payloads and search texts for each of the
+most recent 60 UTC days that have events, for all event types or only the given one (e.g. `kansokusha:fluid_change`); it scans the
+events table in the same way. Use it to see when a large event type accumulated.
 
 
 English and Japanese messages are provided by default, with English as the fallback.

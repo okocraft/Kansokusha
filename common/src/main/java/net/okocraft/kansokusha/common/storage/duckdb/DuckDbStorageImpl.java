@@ -6,6 +6,7 @@ import net.okocraft.kansokusha.api.actor.EntityActor;
 import net.okocraft.kansokusha.api.actor.EventActor;
 import net.okocraft.kansokusha.api.actor.PlayerActor;
 import net.okocraft.kansokusha.common.id.TimeBasedUUID;
+import net.okocraft.kansokusha.common.search.DailyStatistics;
 import net.okocraft.kansokusha.common.search.DatabaseHealth;
 import net.okocraft.kansokusha.common.search.EventDetail;
 import net.okocraft.kansokusha.common.search.EventTypeStatistics;
@@ -34,6 +35,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -120,6 +122,8 @@ public final class DuckDbStorageImpl implements Storage {
     private static final String APPLIED_RETENTION = "applied_retention";
 
     private static final long RANGE_BUCKET_MILLIS = 60_000;
+
+    private static final int DAILY_STATISTICS_DAYS = 60;
 
     private static final byte[] PLAYER_ACTOR_KIND = "player".getBytes(StandardCharsets.UTF_8);
     private static final byte[] ENTITY_ACTOR_KIND = "entity".getBytes(StandardCharsets.UTF_8);
@@ -404,6 +408,34 @@ public final class DuckDbStorageImpl implements Storage {
             }
         }
         return statistics;
+    }
+
+    @Override
+    public List<DailyStatistics> dailyStatistics(@Nullable Key eventType) throws SQLException {
+        var days = new ArrayList<DailyStatistics>();
+        // The day is read as text because java.sql.Date would be shifted by the JVM's time zone.
+        try (var reader = this.connection.duplicate();
+             var statement = reader.prepareStatement("""
+                 SELECT CAST(CAST(occurred_at AS DATE) AS VARCHAR) AS day,
+                        count(*),
+                        sum(octet_length(payload) + coalesce(strlen(search_text), 0))
+                 FROM events
+                 WHERE ? IS NULL OR event_type = ?
+                 GROUP BY day
+                 ORDER BY day DESC
+                 LIMIT ?
+                 """)) {
+            var type = eventType == null ? null : eventType.asString();
+            statement.setString(1, type);
+            statement.setString(2, type);
+            statement.setInt(3, DAILY_STATISTICS_DAYS);
+            try (var rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    days.add(new DailyStatistics(LocalDate.parse(rows.getString(1)), rows.getLong(2), rows.getLong(3)));
+                }
+            }
+        }
+        return days.reversed();
     }
 
     private static Optional<Instant> optionalInstant(ResultSet rows, int column) throws SQLException {

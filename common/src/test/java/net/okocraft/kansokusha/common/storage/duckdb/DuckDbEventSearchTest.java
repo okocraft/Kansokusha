@@ -9,6 +9,7 @@ import net.okocraft.kansokusha.api.event.EventPayload;
 import net.okocraft.kansokusha.api.event.EventSubmission;
 import net.okocraft.kansokusha.api.event.PayloadGeneration;
 import net.okocraft.kansokusha.api.position.BlockPosition;
+import net.okocraft.kansokusha.common.search.DailyStatistics;
 import net.okocraft.kansokusha.common.search.SearchPage;
 import net.okocraft.kansokusha.common.search.SearchRequest;
 import net.okocraft.kansokusha.common.search.query.SearchQuery;
@@ -136,6 +137,27 @@ class DuckDbEventSearchTest {
             Assertions.assertEquals(Optional.of(NOW), audit.latest());
             // The payloads and the 4-byte search text are counted.
             Assertions.assertTrue(audit.bytes() >= 4 + 2);
+        }
+    }
+
+    @Test
+    void testDailyStatisticsGroupByUtcDay(@TempDir Path dir) throws Exception {
+        try (var storage = DuckDbStorageImpl.open(dir.resolve("kansokusha.duckdb"))) {
+            var yesterday = NOW.minus(Duration.ofDays(1));
+            storage.append(List.of(
+                queued(event(AUDIT, yesterday, OVERWORLD, new BlockPosition(10, 64, 20), new PlayerActor(PLAYER_ONE), STONE), null),
+                queued(event(AUDIT, NOW, OVERWORLD, new BlockPosition(11, 64, 20), new PlayerActor(PLAYER_ONE), STONE), null),
+                queued(event(AUDIT, NOW.plusSeconds(1), OVERWORLD, new BlockPosition(12, 64, 20), new PlayerActor(PLAYER_ONE), STONE), null),
+                queued(event(OTHER, NOW, OVERWORLD, new BlockPosition(13, 64, 20), new PlayerActor(PLAYER_ONE), STONE), null)
+            ));
+            var today = NOW.atZone(java.time.ZoneOffset.UTC).toLocalDate();
+
+            var all = storage.dailyStatistics(null);
+            Assertions.assertEquals(List.of(today.minusDays(1), today), all.stream().map(DailyStatistics::day).toList());
+            Assertions.assertEquals(List.of(1L, 3L), all.stream().map(DailyStatistics::count).toList());
+            Assertions.assertTrue(all.stream().allMatch(day -> day.bytes() > 0));
+
+            Assertions.assertEquals(List.of(1L, 2L), storage.dailyStatistics(AUDIT).stream().map(DailyStatistics::count).toList());
         }
     }
 

@@ -1,6 +1,7 @@
 package net.okocraft.kansokusha.velocity.command;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
@@ -23,6 +24,20 @@ final class HealthCommand {
                     HealthCommandSupport.executeStored(backend, context.getSource()::sendMessage);
                     return Command.SINGLE_SUCCESS;
                 }))
+            .then(BrigadierCommand.literalArgumentBuilder("daily")
+                .executes(context -> {
+                    HealthCommandSupport.executeDaily(backend, null, context.getSource()::sendMessage);
+                    return Command.SINGLE_SUCCESS;
+                })
+                .then(BrigadierCommand.requiredArgumentBuilder("event-type", StringArgumentType.greedyString())
+                    .executes(context -> {
+                        HealthCommandSupport.executeDaily(
+                            backend,
+                            StringArgumentType.getString(context, "event-type"),
+                            context.getSource()::sendMessage
+                        );
+                        return Command.SINGLE_SUCCESS;
+                    })))
             .build();
     }
 

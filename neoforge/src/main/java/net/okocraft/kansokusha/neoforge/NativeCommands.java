@@ -72,7 +72,13 @@ final class NativeCommands {
             .then(Commands.literal("admin").then(Commands.literal("health")
                 .requires(source -> NativePermissions.has(source, HealthCommandSupport.PERMISSION))
                 .executes(context -> health(context.getSource(), false))
-                .then(Commands.literal("stored").executes(context -> health(context.getSource(), true)))));
+                .then(Commands.literal("stored").executes(context -> health(context.getSource(), true)))
+                .then(Commands.literal("daily")
+                    .executes(context -> healthDaily(context.getSource(), null))
+                    .then(Commands.argument("event-type", StringArgumentType.greedyString())
+                        .executes(context -> healthDaily(
+                            context.getSource(), StringArgumentType.getString(context, "event-type")
+                        ))))));
         event.getDispatcher().register(root);
     }
 
@@ -157,6 +163,13 @@ final class NativeCommands {
         if (runtime == null) return 0;
         if (stored) HealthCommandSupport.executeStored(runtime, send(source));
         else HealthCommandSupport.execute(runtime, send(source));
+        return 1;
+    }
+
+    private static int healthDaily(CommandSourceStack source, String eventType) {
+        KansokushaRuntime runtime = KansokushaNeoForge.runtime();
+        if (runtime == null) return 0;
+        HealthCommandSupport.executeDaily(runtime, eventType, send(source));
         return 1;
     }
 

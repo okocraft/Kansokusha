@@ -1,6 +1,7 @@
 package net.okocraft.kansokusha.common.storage;
 
 import net.kyori.adventure.key.Key;
+import net.okocraft.kansokusha.common.search.DailyStatistics;
 import net.okocraft.kansokusha.common.search.DatabaseHealth;
 import net.okocraft.kansokusha.common.search.EventDetail;
 import net.okocraft.kansokusha.common.search.EventTypeStatistics;
@@ -8,6 +9,7 @@ import net.okocraft.kansokusha.common.search.SearchMetadata;
 import net.okocraft.kansokusha.common.search.SearchPage;
 import net.okocraft.kansokusha.common.search.SearchRequest;
 import org.jetbrains.annotations.NotNullByDefault;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -51,6 +53,16 @@ public interface Storage extends AutoCloseable {
      * @param recentSince events that occurred at or after this instant are counted as recent
      */
     default Map<Key, EventTypeStatistics> eventStatisticsByType(Instant recentSince) throws SQLException {
+        throw new UnsupportedOperationException("Event statistics are unavailable");
+    }
+
+    /**
+     * Summarizes the persisted events by the UTC day they occurred on, oldest first, like
+     * {@link #eventStatisticsByType}. Only the most recent days that have events are returned.
+     *
+     * @param eventType only events of this type are counted, or all events if {@code null}
+     */
+    default List<DailyStatistics> dailyStatistics(@Nullable Key eventType) throws SQLException {
         throw new UnsupportedOperationException("Event statistics are unavailable");
     }
 

@@ -81,6 +81,30 @@ public final class HealthCommandMessages {
             latest -> Argument.component("latest", latest)
         );
 
+    public static final MessageKey.Arg1<Component> DAILY_HEADER = DEFINER
+        .define("kansokusha.command.health.daily.header", "<gold>Stored events by day (UTC): <type></gold>")
+        .with(type -> Argument.component("type", type));
+
+    public static final MessageKey DAILY_ALL_TYPES = DEFINER
+        .define("kansokusha.command.health.daily.all-types", "all event types");
+
+    public static final MessageKey.Arg3<Component, Component, Component> DAILY_LINE = DEFINER
+        .define(
+            "kansokusha.command.health.daily.line",
+            "<gray><day><dark_gray>: </dark_gray><aqua><count></aqua><dark_gray> / </dark_gray><aqua><size></aqua></gray>"
+        )
+        .with(
+            day -> Argument.component("day", day),
+            count -> Argument.component("count", count),
+            size -> Argument.component("size", size)
+        );
+
+    public static final MessageKey INVALID_EVENT_TYPE = DEFINER
+        .define(
+            "kansokusha.command.health.daily.invalid-type",
+            "<red>Specify an event type like kansokusha:fluid_change.</red>"
+        );
+
     public static @UnmodifiableView Map<String, String> defaultMessages() {
         return DEFINER.getCollectedMessages();
     }
