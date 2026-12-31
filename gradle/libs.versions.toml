@@ -1,6 +1,7 @@
 [versions]
 box = "6.0.0-rc.9"
 worldedit = "7.4.6"
+fawe = "2.16.3"
 # The version that worldedit-core depends on; used only by tests.
 lin-bus = "0.2.0"
 annotations = "26.1.0"
@@ -25,6 +26,7 @@ box-autostore = { module = "net.okocraft.box:box-autostore-feature", version.ref
 box-stick = { module = "net.okocraft.box:box-stick-feature", version.ref = "box" }
 worldedit-core = { module = "com.sk89q.worldedit:worldedit-core", version.ref = "worldedit" }
 worldedit-bukkit = { module = "com.sk89q.worldedit:worldedit-bukkit", version.ref = "worldedit" }
+fawe-core = { module = "com.fastasyncworldedit:FastAsyncWorldEdit-Core", version.ref = "fawe" }
 worldedit-libs-core = { module = "com.sk89q.worldedit.worldedit-libs:core", version.ref = "worldedit" }
 lin-bus-tree = { module = "org.enginehub.lin-bus:lin-bus-tree", version.ref = "lin-bus" }
 event4j-api = { module = "dev.siroshun.event4j:event4j-api", version = "4.1.0" }

@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Presents the {@code worldedit:*} edit summary events.
+ * Presents the {@code worldedit:*} and {@code fawe:edit} edit summary events.
  */
 @NotNullByDefault
 final class PaperWorldEditEventView {
@@ -42,6 +42,9 @@ final class PaperWorldEditEventView {
             .with(ACTOR, BLOCKS),
         PaperWorldEditOperation.REDO.eventType(),
         MESSAGES.define("kansokusha.display.worldedit.redo", "<actor>WorldEdit redo <blocks> blocks")
+            .with(ACTOR, BLOCKS),
+        PaperWorldEditOperation.FAWE_EDIT.eventType(),
+        MESSAGES.define("kansokusha.display.fawe.edit", "<actor>FAWE edit <blocks> blocks written")
             .with(ACTOR, BLOCKS)
     );
     private static final MessageKey.Arg1<String> COMMAND_LINE = MESSAGES.define(

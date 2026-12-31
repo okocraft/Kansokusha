@@ -37,6 +37,10 @@ repositories {
             includeGroupAndSubgroups("org.enginehub")
         }
     }
+    maven {
+        url = uri("https://repo.papermc.io/repository/maven-public/")
+        content { includeGroup("com.fastasyncworldedit") }
+    }
 }
 
 paperPlugin {
@@ -74,9 +78,12 @@ dependencies {
     // Provided by WorldEdit at runtime; the integration is optional, so nothing here is packaged.
     compileOnly(libs.worldedit.core) { isTransitive = false }
     compileOnly(libs.worldedit.bukkit) { isTransitive = false }
+    compileOnly(libs.fawe.core) { isTransitive = false }
 
     // The full transitive set needs more repositories; these are the types that mocking WorldEdit's extents and
     // actors has to load.
+    // FAWE's copy of WorldEdit's classes has to come first: its types extend classes that WorldEdit itself seals.
+    testImplementation(libs.fawe.core) { isTransitive = false }
     testImplementation(libs.worldedit.core) { isTransitive = false }
     testImplementation(libs.worldedit.libs.core) { isTransitive = false }
     testImplementation(libs.lin.bus.tree)

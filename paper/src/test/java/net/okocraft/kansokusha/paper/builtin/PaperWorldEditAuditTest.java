@@ -37,7 +37,9 @@ class PaperWorldEditAuditTest {
     private final PaperBlockEventTestSupport.RecordingApi api = new PaperBlockEventTestSupport.RecordingApi();
     private final PaperWorldEditAudit audit = new PaperWorldEditAudit(
         this.api, PaperBlockEventTestSupport.SERVER_KEY, Logger.getAnonymousLogger(),
-        Clock.fixed(OCCURRED_AT, ZoneOffset.UTC));
+        Clock.fixed(OCCURRED_AT, ZoneOffset.UTC), false, (delay, task) -> {
+            throw new AssertionError("WorldEdit sessions are reported without waiting");
+        });
     private final BlockState stone = Mockito.mock(BlockState.class);
 
     @Test

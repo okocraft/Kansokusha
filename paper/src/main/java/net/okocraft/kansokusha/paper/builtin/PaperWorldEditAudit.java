@@ -22,7 +22,6 @@ import net.okocraft.kansokusha.api.KansokushaApi;
 import net.okocraft.kansokusha.api.actor.PlayerActor;
 import net.okocraft.kansokusha.api.event.EventSubmission;
 import net.okocraft.kansokusha.api.event.PayloadGeneration;
-import net.okocraft.kansokusha.api.position.BlockPosition;
 import net.okocraft.kansokusha.common.search.EventSearchBackend;
 import net.okocraft.kansokusha.paper.api.PaperKansokusha;
 import org.bukkit.plugin.Plugin;
@@ -31,8 +30,13 @@ import org.jetbrains.annotations.NotNullByDefault;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -41,7 +45,7 @@ import java.util.logging.Logger;
  *
  * <p>WorldEdit routes the session's writes through the extent that the edit session event lets a listener replace,
  * so the block count and bounds are reported once the queued writes have run. FastAsyncWorldEdit writes through its
- * own queue and ignores that extent, so it is not supported.</p>
+ * own queue instead and is observed by {@link PaperFaweEditObserver}.</p>
  */
 @ApiStatus.Internal
 @NotNullByDefault
@@ -54,7 +58,21 @@ public final class PaperWorldEditAudit {
     private final Clock clock;
     private final PaperWorldEditCommandScope commandScope = new PaperWorldEditCommandScope();
 
-    PaperWorldEditAudit(KansokushaApi api, Key serverKey, Logger logger, Clock clock) {
+    private final boolean fawe;
+    private final Delay delay;
+    // Not typed as the observer: this class is also used without FAWE, where the observer cannot be loaded.
+    private final Set<Runnable> pending = ConcurrentHashMap.newKeySet();
+    private volatile boolean closed;
+
+    /** Runs a task after a delay, off the server's tick threads. */
+    @FunctionalInterface
+    interface Delay {
+        void run(Duration delay, Runnable task);
+    }
+
+    PaperWorldEditAudit(KansokushaApi api, Key serverKey, Logger logger, Clock clock, boolean fawe, Delay delay) {
+        this.fawe = fawe;
+        this.delay = Objects.requireNonNull(delay, "delay");
         this.api = Objects.requireNonNull(api, "api");
         this.searchBackend = EventSearchBackend.require(api);
         this.serverKey = Objects.requireNonNull(serverKey, "serverKey");
@@ -68,11 +86,43 @@ public final class PaperWorldEditAudit {
      * @return an action that unregisters the subscribers
      */
     public static Runnable subscribe(Plugin plugin, KansokushaApi api, Key serverKey) {
-        var audit = new PaperWorldEditAudit(api, serverKey, plugin.getLogger(), Clock.systemUTC());
+        var fawe = plugin.getServer().getPluginManager().isPluginEnabled("FastAsyncWorldEdit");
+        Delay delay = (after, task) -> plugin.getServer().getAsyncScheduler()
+            .runDelayed(plugin, scheduled -> task.run(), after.toMillis(), TimeUnit.MILLISECONDS);
+        var audit = new PaperWorldEditAudit(api, serverKey, plugin.getLogger(), Clock.systemUTC(), fawe, delay);
         var bus = WorldEdit.getInstance().getEventBus();
         bus.register(audit);
-        plugin.getLogger().info("Recording WorldEdit edit sessions.");
-        return () -> bus.unregister(audit);
+        plugin.getLogger().info(fawe ? "Recording FastAsyncWorldEdit edit sessions." : "Recording WorldEdit edit sessions.");
+        return () -> {
+            bus.unregister(audit);
+            audit.close();
+        };
+    }
+
+    /** Reports what the observed FAWE sessions have counted so far and stops observing. */
+    void close() {
+        this.closed = true;
+        this.pending.forEach(Runnable::run);
+    }
+
+    boolean isClosed() {
+        return this.closed;
+    }
+
+    Instant now() {
+        return this.clock.instant();
+    }
+
+    void delay(Duration after, Runnable task) {
+        this.delay.run(after, task);
+    }
+
+    void track(Runnable report) {
+        this.pending.add(report);
+    }
+
+    void untrack(Runnable report) {
+        this.pending.remove(report);
     }
 
     /** Opens the command scope before WorldEdit runs the command. */
@@ -104,27 +154,44 @@ public final class PaperWorldEditAudit {
         }
 
         // Only the immutable key of the world is read, so any thread that WorldEdit runs on is fine.
-        event.setExtent(this.wrap(event.getExtent(), event.getActor(), PaperKansokusha.key(world.getKey())));
+        var session = this.newSession(event.getActor(), PaperKansokusha.key(world.getKey()));
+        if (this.fawe) {
+            // FAWE discards extents that are not on its allow list, so its sessions are observed in its queue.
+            PaperFaweEditObserver.attach(event.getExtent(), this, session);
+        } else {
+            event.setExtent(this.wrap(event.getExtent(), session));
+        }
+    }
+
+    Extent wrap(Extent extent, @Nullable Actor actor, Key worldKey) {
+        return this.wrap(extent, this.newSession(actor, worldKey));
+    }
+
+    private Extent wrap(Extent extent, Session session) {
+        return new Tracker(extent, this, session);
     }
 
     /**
-     * Wraps the extent of a new edit session. The session is associated with the command that is being executed on
+     * Starts the record of a new edit session. The session is associated with the command that is being executed on
      * the current thread for the same player, if any.
      */
-    Extent wrap(Extent extent, @Nullable Actor actor, Key worldKey) {
+    Session newSession(@Nullable Actor actor, Key worldKey) {
         UUID playerId = null;
         String actorName = null;
         String command = null;
         if (actor != null && actor.isPlayer()) {
             playerId = actor.getUniqueId();
-            command = this.commandScope.commandOf(playerId);
+            // FAWE runs the commands that edit blocks on its own threads after the command event returned, so no
+            // command can be told to have created its sessions.
+            command = this.fawe ? null : this.commandScope.commandOf(playerId);
         } else if (actor != null) {
             actorName = actor.getName();
         }
-        return new Tracker(extent, this, new Session(PaperWorldEditOperation.of(command), command, playerId, actorName, worldKey));
+        var operation = this.fawe ? PaperWorldEditOperation.FAWE_EDIT : PaperWorldEditOperation.of(command);
+        return new Session(operation, command, playerId, actorName, worldKey);
     }
 
-    private void report(Session session, Bounds bounds) {
+    void report(Session session, PaperWorldEditChanges.Snapshot bounds, Instant occurredAt) {
         var payload = new CompoundTag();
         if (session.command() != null) {
             payload.putString("command", session.command());
@@ -141,7 +208,7 @@ public final class PaperWorldEditAudit {
         payload.putInt("max_z", bounds.maxZ());
 
         var submission = new EventSubmission(
-            session.operation().eventType(), PayloadGeneration.FIRST, this.clock.instant(), this.serverKey,
+            session.operation().eventType(), PayloadGeneration.FIRST, occurredAt, this.serverKey,
             session.worldKey(), bounds.center(),
             session.playerId() == null ? null : new PlayerActor(session.playerId()), null,
             PaperPayloadNbtCodec.encode(payload)
@@ -157,19 +224,8 @@ public final class PaperWorldEditAudit {
         }
     }
 
-    private record Session(PaperWorldEditOperation operation, @Nullable String command, @Nullable UUID playerId,
+    record Session(PaperWorldEditOperation operation, @Nullable String command, @Nullable UUID playerId,
                            @Nullable String actorName, Key worldKey) {
-    }
-
-    private record Bounds(int blocks, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-
-        BlockPosition center() {
-            return new BlockPosition(
-                Math.floorDiv(this.minX + this.maxX, 2),
-                Math.floorDiv(this.minY + this.maxY, 2),
-                Math.floorDiv(this.minZ + this.maxZ, 2)
-            );
-        }
     }
 
     /**
@@ -180,13 +236,7 @@ public final class PaperWorldEditAudit {
         private final PaperWorldEditAudit audit;
         private final Session session;
 
-        private int blocks;
-        private int minX = Integer.MAX_VALUE;
-        private int minY = Integer.MAX_VALUE;
-        private int minZ = Integer.MAX_VALUE;
-        private int maxX = Integer.MIN_VALUE;
-        private int maxY = Integer.MIN_VALUE;
-        private int maxZ = Integer.MIN_VALUE;
+        private final PaperWorldEditChanges changes = new PaperWorldEditChanges();
 
         private Tracker(Extent extent, PaperWorldEditAudit audit, Session session) {
             super(extent);
@@ -198,19 +248,9 @@ public final class PaperWorldEditAudit {
         public <T extends BlockStateHolder<T>> boolean setBlock(BlockVector3 position, T block) throws WorldEditException {
             var changed = super.setBlock(position, block);
             if (changed) {
-                this.track(position);
+                this.changes.add(position.x(), position.y(), position.z());
             }
             return changed;
-        }
-
-        private synchronized void track(BlockVector3 position) {
-            this.blocks++;
-            this.minX = Math.min(this.minX, position.x());
-            this.minY = Math.min(this.minY, position.y());
-            this.minZ = Math.min(this.minZ, position.z());
-            this.maxX = Math.max(this.maxX, position.x());
-            this.maxY = Math.max(this.maxY, position.y());
-            this.maxZ = Math.max(this.maxZ, position.z());
         }
 
         /**
@@ -236,21 +276,10 @@ public final class PaperWorldEditAudit {
         }
 
         private void flush() {
-            Bounds bounds;
-            synchronized (this) {
-                if (this.blocks == 0) {
-                    return;
-                }
-                bounds = new Bounds(this.blocks, this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
-                this.blocks = 0;
-                this.minX = Integer.MAX_VALUE;
-                this.minY = Integer.MAX_VALUE;
-                this.minZ = Integer.MAX_VALUE;
-                this.maxX = Integer.MIN_VALUE;
-                this.maxY = Integer.MIN_VALUE;
-                this.maxZ = Integer.MIN_VALUE;
+            var snapshot = this.changes.drain();
+            if (snapshot != null) {
+                this.audit.report(this.session, snapshot, this.audit.now());
             }
-            this.audit.report(this.session, bounds);
         }
     }
 }
