@@ -388,7 +388,8 @@ public final class DuckDbStorageImpl implements Storage {
                  SELECT event_type,
                         count(*),
                         count(*) FILTER (WHERE epoch_ms(occurred_at) >= ?),
-                        epoch_ms(max(occurred_at))
+                        epoch_ms(max(occurred_at)),
+                        sum(octet_length(payload) + coalesce(strlen(search_text), 0))
                  FROM events
                  GROUP BY event_type
                  """)) {
@@ -397,7 +398,7 @@ public final class DuckDbStorageImpl implements Storage {
                 while (rows.next()) {
                     statistics.put(
                         Key.key(rows.getString(1)),
-                        new EventTypeStatistics(rows.getLong(2), rows.getLong(3), optionalInstant(rows, 4))
+                        new EventTypeStatistics(rows.getLong(2), rows.getLong(3), optionalInstant(rows, 4), rows.getLong(5))
                     );
                 }
             }

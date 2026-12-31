@@ -144,8 +144,9 @@ database file and its write-ahead log, the space inside the database file that h
 (as of the last checkpoint; DuckDB reuses it but does not shrink the file, so deleting expired events does not reduce the file
 size by itself), and the write queue. The queue lines count events lost to
 write failures and rejected by a full queue since startup, highlighted when they are not zero.
-`/kansokusha admin health stored` lists, for each event type, the stored event count and its share,
-the count of the last 24 hours and the time of the latest event; it scans the
+`/kansokusha admin health stored` lists, for each event type, the stored event count, its share and the
+size of its payloads and search texts, the count of the last 24 hours and the time of the latest event,
+largest first; it scans the
 whole events table on a separate connection, so it does not block writes but can take a while on
 a large database.
 

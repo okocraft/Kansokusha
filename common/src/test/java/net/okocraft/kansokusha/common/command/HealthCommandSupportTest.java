@@ -55,21 +55,21 @@ class HealthCommandSupportTest {
     }
 
     @Test
-    void testStoredStatisticsAreRenderedMostFrequentFirst() {
+    void testStoredStatisticsAreRenderedLargestFirst() {
         var statistics = Map.of(
-            Key.key("kansokusha", "chat"), new EventTypeStatistics(25, 5, Optional.of(NEWEST)),
-            Key.key("kansokusha", "block_break"), new EventTypeStatistics(75, 50, Optional.empty())
+            Key.key("kansokusha", "chat"), new EventTypeStatistics(25, 5, Optional.of(NEWEST), 3 * 1024 * 1024),
+            Key.key("kansokusha", "block_break"), new EventTypeStatistics(75, 50, Optional.empty(), 2048)
         );
 
         Assertions.assertEquals(List.of(
             HealthCommandMessages.STORED_HEADER.asComponent(),
             HealthCommandMessages.STORED_LINE.apply(
-                Component.text("kansokusha:block_break"), Component.text("75"), Component.text("75.0%"),
-                Component.text("50"), Component.text("-")
+                Component.text("kansokusha:chat"), Component.text("25"), Component.text("25.0%, 3.0 MiB"),
+                Component.text("5"), Component.text("2026-09-27T12:30:00Z")
             ),
             HealthCommandMessages.STORED_LINE.apply(
-                Component.text("kansokusha:chat"), Component.text("25"), Component.text("25.0%"),
-                Component.text("5"), Component.text("2026-09-27T12:30:00Z")
+                Component.text("kansokusha:block_break"), Component.text("75"), Component.text("75.0%, 2.0 KiB"),
+                Component.text("50"), Component.text("-")
             )
         ), HealthCommandSupport.renderStored(statistics));
     }
