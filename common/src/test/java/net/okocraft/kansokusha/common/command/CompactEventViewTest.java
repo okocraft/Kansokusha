@@ -66,7 +66,11 @@ class CompactEventViewTest {
         var second = renderer.view(detail, "text", 2);
         Assertions.assertEquals("Line 8", plain(second.getFirst()));
         Assertions.assertEquals(3, second.size());
-        Assertions.assertEquals(List.of(EventPresentationMessages.INVALID_VIEW.asComponent()), renderer.view(detail, "text", Integer.MAX_VALUE));
+        var invalidPage = renderer.view(detail, "text", Integer.MAX_VALUE);
+        Assertions.assertEquals(1, invalidPage.size());
+        Assertions.assertEquals(EventPresentationMessages.INVALID_PAGE.asComponent().append(Component.space())
+            .append(EventPresentationMessages.OVERVIEW.asComponent().clickEvent(net.kyori.adventure.text.event.ClickEvent
+                .runCommand(EventRenderer.command(event.eventId(), "", 1)))), invalidPage.getFirst());
     }
 
     @Test

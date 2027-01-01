@@ -17,7 +17,7 @@ public final class SearchGuide {
     private static final DefaultMessageDefiner DEFINER = DefaultMessageDefiner.create();
     private static final Map<String, MessageKey> LINES = Map.ofEntries(
         Map.entry("header", DEFINER.define("kansokusha.command.search.guide.header", "<gray>Search guide — click an example to fill the command line</gray>")),
-        Map.entry("open", DEFINER.define("kansokusha.command.search.guide.open", "<gray>[Search guide]</gray>")),
+        Map.entry("open", DEFINER.define("kansokusha.command.search.guide.open", "<yellow>[Search guide]</yellow>")),
         Map.entry("user", DEFINER.define("kansokusha.command.search.guide.user", "<gray>user Alice — player name</gray>")),
         Map.entry("action", DEFINER.define("kansokusha.command.search.guide.action", "<gray>action … — event or category</gray>")),
         Map.entry("time", DEFINER.define("kansokusha.command.search.guide.time", "<gray>time 1d — recent duration; today / yesterday</gray>")),
@@ -30,11 +30,11 @@ public final class SearchGuide {
         Map.entry("exclude", DEFINER.define("kansokusha.command.search.guide.exclude", "<gray>exclude user Alice — omit matching events</gray>")),
         Map.entry("order", DEFINER.define("kansokusha.command.search.guide.order", "<gray>order oldest — oldest first; default newest</gray>")),
         Map.entry("limit", DEFINER.define("kansokusha.command.search.guide.limit", "<gray>limit 20 — results per page</gray>")),
-        Map.entry("example-user", DEFINER.define("kansokusha.command.search.guide.example-user", "<gray>/kansokusha search user Alice time 3h</gray>")),
-        Map.entry("example-block", DEFINER.define("kansokusha.command.search.guide.example-block", "<gray>/kansokusha search radius 10 time 1d action block</gray>")),
-        Map.entry("example-around", DEFINER.define("kansokusha.command.search.guide.example-around", "<gray>/kansokusha search around minecraft:overworld 0 0 10 time 1d action block</gray>")),
-        Map.entry("example-container", DEFINER.define("kansokusha.command.search.guide.example-container", "<gray>/kansokusha search action container time 1d</gray>")),
-        Map.entry("example-chat", DEFINER.define("kansokusha.command.search.guide.example-chat", "<gray>/kansokusha search action chat user Alice time 1d</gray>"))
+        Map.entry("example-user", DEFINER.define("kansokusha.command.search.guide.example-user", "<aqua>/kansokusha search user Alice time 3h</aqua>")),
+        Map.entry("example-block", DEFINER.define("kansokusha.command.search.guide.example-block", "<aqua>/kansokusha search radius 10 time 1d action block</aqua>")),
+        Map.entry("example-around", DEFINER.define("kansokusha.command.search.guide.example-around", "<aqua>/kansokusha search around minecraft:overworld 0 0 10 time 1d action block</aqua>")),
+        Map.entry("example-container", DEFINER.define("kansokusha.command.search.guide.example-container", "<aqua>/kansokusha search action container time 1d</aqua>")),
+        Map.entry("example-chat", DEFINER.define("kansokusha.command.search.guide.example-chat", "<aqua>/kansokusha search action chat user Alice time 1d</aqua>"))
     );
 
     public static Map<String, String> defaultMessages() { return DEFINER.getCollectedMessages(); }

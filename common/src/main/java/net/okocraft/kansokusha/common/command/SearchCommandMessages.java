@@ -45,7 +45,7 @@ public final class SearchCommandMessages {
         );
 
     public static final MessageKey.Arg1<Component> RESULT = DEFINER
-        .define("kansokusha.command.search.result", "<gray><line></gray>")
+        .define("kansokusha.command.search.result", "<line>")
         .with(line -> Argument.component("line", line));
 
     public static final MessageKey.Arg3<Long, Integer, Long> COUNT = DEFINER
@@ -53,10 +53,10 @@ public final class SearchCommandMessages {
         .with(total -> Argument.numeric("total", total), page -> Argument.numeric("page", page), pages -> Argument.numeric("pages", pages));
 
     public static final MessageKey PREVIOUS = DEFINER
-        .define("kansokusha.command.search.previous", "<gold>[Previous]</gold>");
+        .define("kansokusha.command.search.previous", "<yellow>[Previous]</yellow>");
 
     public static final MessageKey NEXT = DEFINER
-        .define("kansokusha.command.search.next", "<gold>[Next]</gold>");
+        .define("kansokusha.command.search.next", "<yellow>[Next]</yellow>");
 
     public static final MessageKey.Arg1<String> VIEW_EVENT = DEFINER
         .define(

@@ -36,7 +36,7 @@ public final class InspectionSearchMessages {
         .with(position -> Argument.component("position", position));
 
     public static final MessageKey VIEW_FULL = DEFINER
-        .define("kansokusha.inspect.view-full", "<gold>[View full history]</gold>");
+        .define("kansokusha.inspect.view-full", "<yellow>[View full history]</yellow>");
 
     public static @UnmodifiableView Map<String, String> defaultMessages() {
         return DEFINER.getCollectedMessages();

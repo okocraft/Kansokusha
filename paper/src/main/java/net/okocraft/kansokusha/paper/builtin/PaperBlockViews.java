@@ -9,11 +9,11 @@ import static net.okocraft.kansokusha.paper.builtin.PaperEventView.of;
 final class PaperBlockViews {
 
     static final List<PaperEventView> VIEWS = List.of(
-        of("block_break", "<red>-</red> <actor><target><context>", BLOCK, "", "", ""),
-        of("block_place", "<green>+</green> <actor><target><context>", BLOCK, "", "replaced", ""),
+        of("block_break", "<actor><red>break</red> <target><context>", BLOCK, "", "", ""),
+        of("block_place", "<actor><green>place</green> <target><context>", BLOCK, "", "replaced", ""),
         of("sign_change", "<actor>sign edit <target><context>", BLOCK, "", "before after", "side after"),
-        of("bucket_empty", "<green>+</green> <actor><target><context>", ITEM, "", "pre_state result_item", "pre_state"),
-        of("bucket_fill", "<red>-</red> <actor><target><context>", ITEM, "", "pre_state result_item", "pre_state"),
+        of("bucket_empty", "<actor><green>empty bucket</green> <target><context>", ITEM, "", "pre_state result_item", "pre_state"),
+        of("bucket_fill", "<actor><red>fill bucket</red> <target><context>", ITEM, "", "pre_state result_item", "pre_state"),
         of("block_harvest", "<actor>harvest/shear <target><context>", BLOCK, "", "harvest_items shear_drops", "operation harvest_items shear_drops"),
         of("flower_pot_change", "<actor>flower pot <target><context>", ITEM, "", "before after", "action"),
         of("block_ignite", "<actor>ignition <target><context>", BLOCK, "", "cause", "cause"),
@@ -27,7 +27,7 @@ final class PaperBlockViews {
         of("sponge_absorb", "<actor>absorption <target><context>", BLOCK, "", "", ""),
         of("block_fertilize", "<actor>bone meal <target><context>", BLOCK, "", "pre_state post_state", "post_state"),
         of("cauldron_level_change", "<actor>cauldron change <target><context>", BLOCK, "", "old_state new_state reason", "old_state new_state reason"),
-        of("block_interaction", "<actor>interaction <target><context>", BLOCK, "", "", "operation"),
+        of("block_interaction", "<actor>interact <target><context>", BLOCK, "", "", "operation"),
         of("ore_vein_found", "<actor>ore vein <target><context>", BLOCK, "vein_count", "vein_count", "vein_count")
     );
 

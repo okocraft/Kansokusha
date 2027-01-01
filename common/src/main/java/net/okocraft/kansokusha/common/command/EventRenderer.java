@@ -2,8 +2,10 @@ package net.okocraft.kansokusha.common.command;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.okocraft.kansokusha.api.actor.BlockActor;
 import net.okocraft.kansokusha.api.actor.EntityActor;
 import net.okocraft.kansokusha.api.actor.PlayerActor;
@@ -106,8 +108,7 @@ public final class EventRenderer {
 
     public Component row(SearchPage.Event event, boolean detailsPermitted, boolean location, boolean world) {
         var content = this.content(event, false);
-        var result = EventPresentationMessages.ROW.apply(
-            EventTime.relative(event.occurredAt(), this.clock.instant(), this.timezone), content.summary());
+        var result = summaryRow(event, content);
         if (location && (event.position().isPresent() || event.world().isPresent())) {
             result = result.append(Component.space()).append(location(event, world));
         }
@@ -147,25 +148,30 @@ public final class EventRenderer {
                 }
                 return all;
             } : content.sections().containsKey(view) ? content.sections().get(view).lines() : null;
-            return lines == null ? List.of(EventPresentationMessages.INVALID_VIEW.asComponent())
+            return lines == null ? invalid(EventPresentationMessages.INVALID_VIEW.asComponent(), event.eventId())
                 : section(event.eventId(), view, page, lines.get());
         }
         var result = new ArrayList<Component>();
-        result.add(EventPresentationMessages.ROW.apply(
-            EventTime.relative(event.occurredAt(), this.clock.instant(), this.timezone), content.summary()));
+        result.add(EventPresentationMessages.HEADER.apply(absolute(event.occurredAt())));
+        result.add(summaryRow(event, content));
         result.addAll(content.details());
         if (event.world().isPresent() || event.server().isPresent() || event.position().isPresent()) {
             result.add(EventCommandMessages.DETAIL_LINE.apply(EventPresentationMessages.LOCATION.asComponent(), location(event, true)));
         }
-        Component actions = this.debug ? EventPresentationMessages.RECORD.asComponent()
-            .hoverEvent(HoverEvent.showText(join(EventCommandSupport.metadata(detail, this))))
-            .clickEvent(ClickEvent.runCommand(command(event.eventId(), "record", 1))) : Component.empty();
+        // Fixed order: content views, then the record information, then the navigation links.
+        var buttons = new ArrayList<Component>();
         for (var entry : content.sections().entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()) {
             if (!entry.getKey().equals("raw")) {
-                actions = actions.append(Component.space()).append(entry.getValue().label()
+                buttons.add(entry.getValue().label()
                     .clickEvent(ClickEvent.runCommand(command(event.eventId(), entry.getKey(), 1))));
             }
         }
+        if (this.debug) {
+            buttons.add(EventPresentationMessages.RECORD.asComponent()
+                .hoverEvent(HoverEvent.showText(join(EventCommandSupport.metadata(detail, this))))
+                .clickEvent(ClickEvent.runCommand(command(event.eventId(), "record", 1))));
+        }
+        Component actions = Component.join(JoinConfiguration.spaces(), buttons);
         var navigation = backLink(actions);
         if (!navigation.equals(Component.empty())) result.add(navigation);
         return List.copyOf(result);
@@ -174,11 +180,10 @@ public final class EventRenderer {
     private List<Component> section(UUID id, String view, int page, List<Component> lines) {
         var pages = Math.max(1, (lines.size() + 7) / 8);
         if (page < 1 || page > pages) {
-            return List.of(EventPresentationMessages.INVALID_VIEW.asComponent());
+            return invalid(EventPresentationMessages.INVALID_PAGE.asComponent(), id);
         }
         var result = new ArrayList<Component>(lines.subList(Math.min((page - 1) * 8, lines.size()), Math.min(page * 8, lines.size())));
-        var navigation = EventPresentationMessages.OVERVIEW.asComponent()
-            .clickEvent(ClickEvent.runCommand(command(id, "", 1))).append(Component.space())
+        var navigation = overviewLink(id).append(Component.space())
             .append(EventPresentationMessages.PAGE.apply(page, pages));
         if (page > 1) {
             navigation = navigation.append(Component.space()).append(SearchCommandMessages.PREVIOUS.asComponent()
@@ -190,6 +195,20 @@ public final class EventRenderer {
         }
         result.add(backLink(navigation));
         return List.copyOf(result);
+    }
+
+    private Component summaryRow(SearchPage.Event event, EventPresenter.Content content) {
+        return EventPresentationMessages.ROW.apply(
+            EventTime.relative(event.occurredAt(), this.clock.instant(), this.timezone), content.summary())
+            .colorIfAbsent(NamedTextColor.GRAY);
+    }
+
+    private static Component overviewLink(UUID id) {
+        return EventPresentationMessages.OVERVIEW.asComponent().clickEvent(ClickEvent.runCommand(command(id, "", 1)));
+    }
+
+    private static List<Component> invalid(Component message, UUID id) {
+        return List.of(message.append(Component.space()).append(overviewLink(id)));
     }
 
     public static Component join(List<Component> lines) {

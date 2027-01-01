@@ -219,16 +219,16 @@ class SearchCommandSupportTest {
         var query = "action block_break count";
         var next = "/kansokusha search " + query + " __cursor=" + SearchCommandSupport.serializeCursor(cursor) + ",2";
         Assertions.assertEquals(Component.empty().append(SearchCommandMessages.NEXT.asComponent()
-            .clickEvent(ClickEvent.runCommand(next))).append(Component.space())
-            .append(SearchCommandMessages.COUNT.apply(124L, 1, 13L)), this.messages.getLast());
+            .clickEvent(ClickEvent.runCommand(next))), this.messages.getLast());
+        var count = SearchCommandMessages.COUNT.apply(124L, 1, 13L);
+        Assertions.assertTrue(this.messages.stream().anyMatch(message -> message.equals(count) || message.children().contains(count)));
         Assertions.assertEquals(2, SearchCommandSupport.parseInvocation(next.substring("/kansokusha search ".length()),
             CLOCK, ZoneOffset.UTC, null).page());
         var previous = new SearchRequest.Cursor(NOW, event().eventId(), SearchRequest.Direction.PREVIOUS);
         var page = new SearchPage(List.of(event()), Optional.empty(), Optional.of(previous));
         var navigation = SearchCommandSupport.paginationComponent(query, page, java.util.OptionalLong.of(124), 2, 10);
         Assertions.assertEquals(Component.empty().append(SearchCommandMessages.PREVIOUS.asComponent().clickEvent(
-            ClickEvent.runCommand("/kansokusha search " + query + " __cursor=" + SearchCommandSupport.serializeCursor(previous) + ",1")))
-            .append(Component.space()).append(SearchCommandMessages.COUNT.apply(124L, 2, 13L)), navigation);
+            ClickEvent.runCommand("/kansokusha search " + query + " __cursor=" + SearchCommandSupport.serializeCursor(previous) + ",1"))), navigation);
         Assertions.assertEquals(Optional.of(cursor), SearchCommandSupport.parseInvocation(
             query + " __cursor=" + SearchCommandSupport.serializeCursor(cursor), CLOCK, ZoneOffset.UTC, null).cursor());
         Assertions.assertThrows(net.okocraft.kansokusha.common.search.query.SearchQueryParseException.class,
