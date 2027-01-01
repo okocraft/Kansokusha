@@ -2,6 +2,7 @@ package net.okocraft.kansokusha.common.command;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.okocraft.kansokusha.api.position.BlockPosition;
 import net.okocraft.kansokusha.common.search.SearchPage;
 import net.okocraft.kansokusha.common.search.query.SearchQuery;
@@ -23,6 +24,6 @@ public record EventLocation(Optional<Key> world, Optional<BlockPosition> positio
             var point = position.get();
             text += " (" + point.x() + "," + point.y() + "," + point.z() + ")";
         }
-        return text.isEmpty() ? Component.empty() : Component.text(text);
+        return text.isEmpty() ? Component.empty() : Component.text(text, NamedTextColor.DARK_AQUA);
     }
 }

@@ -3,6 +3,7 @@ package net.okocraft.kansokusha.common.command;
 import dev.siroshun.mcmsgdef.DefaultMessageDefiner;
 import dev.siroshun.mcmsgdef.MessageKey;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.translation.Argument;
 import net.okocraft.kansokusha.common.search.SearchPage;
 import org.jetbrains.annotations.ApiStatus;
@@ -27,7 +28,9 @@ public final class EventView {
     }
 
     public Component summary(Component actor, Component target, Component context) {
-        return this.message.apply(actor.equals(Component.empty()) ? actor : actor.append(Component.space()), target, context);
+        var styled = actor.equals(Component.empty()) ? actor
+            : EventPresentationMessages.ACTOR.apply(actor).append(Component.space());
+        return this.message.apply(styled, target, context).colorIfAbsent(NamedTextColor.GRAY);
     }
 
     public EventPresenter.Content withoutPayload(SearchPage.Event event, EventRenderer renderer, Component target) {

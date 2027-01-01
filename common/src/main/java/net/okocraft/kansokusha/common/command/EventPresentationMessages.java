@@ -43,29 +43,37 @@ public final class EventPresentationMessages {
     }
 
     public static final MessageKey.Arg2<Component, Component> ROW = DEFINER
-        .define("kansokusha.display.row", "<dark_gray>[<time>]</dark_gray> <summary>")
+        .define("kansokusha.display.row", "<gray>[<time>]</gray> <summary>")
         .with(time -> Argument.component("time", time), summary -> Argument.component("summary", summary));
 
+    public static final MessageKey.Arg1<Component> ACTOR = DEFINER
+        .define("kansokusha.display.compact.actor", "<white><actor></white>")
+        .with(actor -> Argument.component("actor", actor));
     public static final MessageKey.Arg1<Component> TARGET = DEFINER
         .define("kansokusha.display.compact.target", "<aqua><target></aqua>")
         .with(target -> Argument.component("target", target));
     public static final MessageKey.Arg2<Component, Component> FIELD = DEFINER
-        .define("kansokusha.display.compact.field", "<gray><label>: </gray><value>")
+        .define("kansokusha.display.compact.field", "<gray><label>:</gray> <white><value></white>")
         .with(label -> Argument.component("label", label), value -> Argument.component("value", value));
     public static final MessageKey HOVER_HINT = DEFINER.define("kansokusha.display.compact.hover-hint", "Hover for context");
     public static final MessageKey CONSOLE_HINT = DEFINER.define("kansokusha.display.compact.console-hint",
         "Open an event with /kansokusha event ID; append record or a text view to expand it.");
     public static final MessageKey EMPTY = DEFINER.define("kansokusha.display.compact.empty", "(empty)");
-    public static final MessageKey EXTRA = DEFINER.define("kansokusha.display.compact.extra", "[Additional data]");
+    public static final MessageKey EXTRA = DEFINER.define("kansokusha.display.compact.extra", "<yellow>[Additional data]</yellow>");
     public static final MessageKey HINT = DEFINER.define("kansokusha.display.compact.hint",
         "Hover for context; click a row for details");
-    public static final MessageKey RECORD = DEFINER.define("kansokusha.display.compact.record", "[Record information]");
-    public static final MessageKey BACK = DEFINER.define("kansokusha.display.compact.back", "[Back to results]");
-    public static final MessageKey FULL = DEFINER.define("kansokusha.display.compact.full", "[Full text]");
-    public static final MessageKey RAW = DEFINER.define("kansokusha.display.compact.raw", "[Saved data]");
-    public static final MessageKey OVERVIEW = DEFINER.define("kansokusha.display.compact.overview", "[Overview]");
+    public static final MessageKey RECORD = DEFINER.define("kansokusha.display.compact.record", "<yellow>[Record information]</yellow>");
+    public static final MessageKey BACK = DEFINER.define("kansokusha.display.compact.back", "<yellow>[Back to results]</yellow>");
+    public static final MessageKey FULL = DEFINER.define("kansokusha.display.compact.full", "<yellow>[Full text]</yellow>");
+    public static final MessageKey RAW = DEFINER.define("kansokusha.display.compact.raw", "<yellow>[Saved data]</yellow>");
+    public static final MessageKey OVERVIEW = DEFINER.define("kansokusha.display.compact.overview", "<yellow>[Overview]</yellow>");
     public static final MessageKey INVALID_VIEW = DEFINER.define("kansokusha.display.compact.invalid-view",
         "<red>This view or page is unavailable. Open the event overview again.</red>");
+    public static final MessageKey INVALID_PAGE = DEFINER.define("kansokusha.display.compact.invalid-page",
+        "<red>This page does not exist.</red>");
+    public static final MessageKey.Arg1<Component> HEADER = DEFINER
+        .define("kansokusha.display.compact.header", "<gold>Event details</gold> <dark_gray>·</dark_gray> <gray><time></gray>")
+        .with(time -> Argument.component("time", time));
     public static final MessageKey LOCATION = DEFINER.define("kansokusha.display.compact.location", "Location");
     public static final MessageKey SUMMARY = DEFINER.define("kansokusha.display.compact.summary", "Summary");
     public static final MessageKey.Arg1<Component> SCOPE = DEFINER

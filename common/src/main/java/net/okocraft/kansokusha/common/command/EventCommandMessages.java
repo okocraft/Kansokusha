@@ -41,7 +41,7 @@ public final class EventCommandMessages {
     public static final MessageKey.Arg2<Component, Component> DETAIL_LINE = DEFINER
         .define(
             "kansokusha.command.event.detail-line",
-            "<gray><label><dark_gray>: </dark_gray><aqua><value></aqua></gray>"
+            "<gray><label>:</gray> <white><value></white>"
         )
         .with(label -> Argument.component("label", label), value -> Argument.component("value", value));
 

@@ -2,6 +2,7 @@ package net.okocraft.kansokusha.paper.builtin;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.nbt.CompoundTag;
 import net.okocraft.kansokusha.common.command.EventFieldMessages;
 import net.okocraft.kansokusha.common.command.EventPresentationMessages;
@@ -127,7 +128,14 @@ public final class PaperEventPresenter implements EventPresenter {
                 }
             }
             if (!view.quantity().isEmpty()) {
-                if (view.quantity().equals("amount_delta") || view.quantity().equals("vein_count")) {
+                if (view.quantity().equals("amount_delta")) {
+                    // The sign is the container-side committed net change, so it is shown on the quantity.
+                    var amount = payload.getIntOr(view.quantity(), 0);
+                    if (amount != 0) {
+                        target = target.append(Component.text(" " + (amount > 0 ? "+" : "-") + Math.abs((long) amount),
+                            amount > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
+                    }
+                } else if (view.quantity().equals("vein_count")) {
                     var amount = payload.getIntOr(view.quantity(), 0);
                     target = target.append(Component.text(" x" + Math.abs((long) amount)));
                 } else {
@@ -148,13 +156,7 @@ public final class PaperEventPresenter implements EventPresenter {
                 context = Component.space().append(Component.text(EventRenderer.preview(payload.getStringOr("source_name", "")))).append(context);
             }
             var actor = renderer.actor(event);
-            if (view.type().equals("container_transaction")) {
-                var delta = payload.getIntOr("amount_delta", 0);
-                if (delta != 0) actor = (delta > 0 ? PaperViewMessages.ADDED : PaperViewMessages.REMOVED)
-                    .asComponent().append(Component.space()).append(actor);
-            }
             var details = new ArrayList<Component>();
-            if (detailed) details.add(PaperViewMessages.OPERATION_SCOPE.asComponent());
             var sections = new LinkedHashMap<String, Section>();
             sections.put("raw", new Section(EventPresentationMessages.RAW.asComponent(), () -> PaperPayloadDisplay.details(payload)));
             if (detailed) {
@@ -180,6 +182,7 @@ public final class PaperEventPresenter implements EventPresenter {
                     }
                 }
             }
+            if (detailed) details.add(PaperViewMessages.OPERATION_SCOPE.asComponent());
             if (detailed && PaperRecordedItems.hasItems(payload)) {
                 sections.put("items", new Section(PaperViewMessages.ITEMS.asComponent(), () -> PaperRecordedItems.items(payload, event.eventId())));
             }

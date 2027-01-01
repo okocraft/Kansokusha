@@ -68,12 +68,12 @@ class PaperEventPresenterTest {
         var search = this.renderer.row(event, true, true);
         var inspection = this.renderer.row(event, true, false);
         var english = plain(search, Locale.ENGLISH);
-        Assertions.assertTrue(english.contains("- Alice"), english);
+        Assertions.assertTrue(english.contains("Alice break"), english);
         Assertions.assertTrue(english.contains("(1,64,2)"), english);
         Assertions.assertFalse(plain(inspection, Locale.ENGLISH).contains("(1,64,2)"));
         Assertions.assertEquals(ClickEvent.runCommand("/kansokusha event " + event.eventId()), search.clickEvent());
         Assertions.assertNull(this.renderer.row(event, false, true).clickEvent());
-        Assertions.assertTrue(plain(inspection, Locale.JAPANESE).contains("- Alice"));
+        Assertions.assertTrue(plain(inspection, Locale.JAPANESE).contains("Alice 破壊"));
     }
 
     @Test
@@ -140,7 +140,7 @@ class PaperEventPresenterTest {
             original.server(), original.world(), original.position(), original.actor(), original.actorName(),
             original.targetType(), original.searchText());
         var text = plain(this.renderer.row(event, true, false), Locale.ENGLISH);
-        Assertions.assertTrue(text.contains("- Alice"), text);
+        Assertions.assertTrue(text.contains("Alice break"), text);
         Assertions.assertFalse(text.contains("payload omitted"), text);
     }
 
@@ -216,18 +216,20 @@ class PaperEventPresenterTest {
         LanguageProvider.load(dir, KansokushaCommands.getDefaultMessages());
         for (var type : java.util.List.of("block_break", "block_place", "bucket_fill", "bucket_empty",
             "item_drop", "item_pickup", "entity_place", "entity_break")) {
-            var positive = java.util.Set.of("block_place", "bucket_empty", "item_pickup", "entity_place").contains(type);
+            var verb = java.util.Map.of("block_break", "break", "block_place", "place", "bucket_fill", "fill bucket",
+                "bucket_empty", "empty bucket", "item_drop", "drop", "item_pickup", "pick up", "entity_place", "place",
+                "entity_break", "break").get(type);
             var line = plain(new PaperEventPresenter().present(event(type, new CompoundTag()), false, this.renderer)
                 .orElseThrow().summary(), Locale.ENGLISH);
-            Assertions.assertTrue(line.startsWith(positive ? "+ Alice" : "- Alice"), line);
+            Assertions.assertTrue(line.startsWith("Alice " + verb + " "), line);
         }
         for (var delta : new int[]{-32, 64, Integer.MIN_VALUE}) {
             var payload = new CompoundTag();
             payload.putInt("amount_delta", delta);
             var content = new PaperEventPresenter().present(event("container_transaction", payload), true, this.renderer).orElseThrow();
             var line = plain(content.summary(), Locale.ENGLISH);
-            Assertions.assertTrue(line.startsWith(delta > 0 ? "+ Alice" : "- Alice"), line);
-            Assertions.assertTrue(line.contains("x" + Math.abs((long) delta)), line);
+            Assertions.assertTrue(line.startsWith("Alice container change"), line);
+            Assertions.assertTrue(line.contains((delta > 0 ? "+" : "-") + Math.abs((long) delta)), line);
             Assertions.assertTrue(plain(content.hover(), Locale.ENGLISH).contains("committed net changes"));
         }
     }
@@ -281,7 +283,7 @@ class PaperEventPresenterTest {
         payload.put("container", container);
 
         var legacyRow = plain(this.renderer.row(stickTransaction(payload), true, false), Locale.ENGLISH);
-        Assertions.assertTrue(legacyRow.contains("- Alice"), legacyRow);
+        Assertions.assertTrue(legacyRow.contains("Alice container change"), legacyRow);
         Assertions.assertFalse(legacyRow.contains("Box Stick"), legacyRow);
 
         payload.putString("source_event", PaperBoxEventView.STICK);
@@ -289,6 +291,16 @@ class PaperEventPresenterTest {
         var summary = plain(row, Locale.ENGLISH);
         Assertions.assertTrue(summary.contains("Alice Box Stick"), summary);
         Assertions.assertTrue(summary.contains("−16"), summary);
+    }
+
+    @Test
+    void testZeroContainerDeltaShowsNoQuantity(@TempDir Path dir) throws Exception {
+        LanguageProvider.load(dir, KansokushaCommands.getDefaultMessages());
+        var payload = new CompoundTag();
+        payload.putInt("amount_delta", 0);
+        var line = plain(new PaperEventPresenter().present(event("container_transaction", payload), false, this.renderer)
+            .orElseThrow().summary(), Locale.ENGLISH);
+        Assertions.assertFalse(line.contains("+0") || line.contains("-0"), line);
     }
 
     private static SearchPage.Event stickTransaction(CompoundTag payload) {

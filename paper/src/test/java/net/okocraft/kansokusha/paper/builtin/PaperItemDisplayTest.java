@@ -48,7 +48,7 @@ class PaperItemDisplayTest {
         delta.putInt("amount_delta", -12);
         var confirmed = new PaperEventPresenter().present(PaperEventPresenterTest.event("container_transaction", delta),
             false, renderer).orElseThrow().summary();
-        Assertions.assertTrue(PaperEventPresenterTest.plain(confirmed, Locale.ENGLISH).contains("x12"));
+        Assertions.assertTrue(PaperEventPresenterTest.plain(confirmed, Locale.ENGLISH).contains("-12"));
     }
 
     @Test

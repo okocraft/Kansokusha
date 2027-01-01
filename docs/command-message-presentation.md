@@ -13,10 +13,32 @@
 例（ゲーム内、複数地点の検索）:
 
 ```text
-[2分前] Siroshun09 破壊操作 石 (12,64,-8)
+履歴: 全132件 1/14
+[2分前] Siroshun09 破壊 石 (12,64,-8)
 [2分前] Siroshun09 コンテナ増減 土 +64 (-9,120,61)
 [2分前] 自然変化 小さなアメジストの芽 (31,15,-5)
 ```
+
+行は `[時刻] 主体 動詞 対象 数量 (座標)` の順で固定する。動詞と対象の区切りは半角スペースに統一する。
+
+## 色の役割
+
+色は役割ごとに1つだけ使い、暗いチャット背景での可読性を優先する（`dark_gray` は区切り文字などの装飾に限る）。
+
+| 役割 | 色 |
+| --- | --- |
+| 時刻・動詞・ラベル・ヘッダー補足・件数 | `gray` |
+| 主体（プレイヤー名など） | `white` |
+| 対象（ブロック・アイテム・エンティティ）、コマンド構文 | `aqua` |
+| 増える操作（設置・拾得）と `+` の数量 | `green` |
+| 減る操作（破壊・ドロップ）と `-` の数量 | `red` |
+| 座標・ワールド | `dark_aqua`（テレポート可能な座標は下線） |
+| クリックできるボタン | `yellow`（他の用途に使わない） |
+| 見出し | `gold` |
+| 詳細画面の値 | `white` |
+| エラー | `red` |
+
+増減は色だけに頼らず、動詞（設置・破壊など）と数量の符号でも表す。
 
 `container_transaction` の数量はコンテナ側の符号付き純増減であり、プレイヤーの所持品や移動経路を推測しない。アイテム同一性の記録は数量1に正規化されているため、その値を移動数として表示しない。`item_pickup` の保存時スタックと残数も詳細で分ける。
 
@@ -137,8 +159,14 @@ Paper の現行 `id/properties` と従来の `Name/Properties` のブロック�
 
 ## Concise action wording
 
-Lists use short actions; recording guarantees belong in hover/detail. `+` / `-` indicate
-block/entity placement/removal, container-side committed net changes, player-side item
-pickup/drop, and liquid addition/removal for buckets. These signs use different reference
-objects; they do not imply that a whole observed operation completed successfully.
-Container quantities show the absolute committed delta.
+Lists use short actions; recording guarantees belong in hover/detail. Additions and
+removals are written as the action itself (`place`/`break`, `pick up`/`drop`, `empty bucket`/`fill bucket`),
+colored green/red. Container quantities show the container-side committed net change as a signed,
+colored number (`+64` / `-16`). These do not imply that a whole observed operation completed
+successfully.
+
+## 詳細画面
+
+詳細は見出し（`イベント詳細 · 絶対時刻`）、概要行、項目、場所、操作範囲の注記の順に並べ、最後にボタン行を置く。
+ボタンの順序は本文ビュー、記録情報、概要／戻るで固定する。存在しないビューとページ範囲外は別のメッセージにし、
+どちらも概要へ戻るボタンを付ける。検索結果のヘッダーには総件数とページ番号を出す。

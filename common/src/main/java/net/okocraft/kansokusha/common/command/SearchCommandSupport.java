@@ -4,6 +4,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.okocraft.kansokusha.common.search.EventSearchBackend;
 import net.okocraft.kansokusha.common.search.SearchMetadata;
 import net.okocraft.kansokusha.common.search.SearchPage;
@@ -278,7 +279,15 @@ public final class SearchCommandSupport {
             sendMessage.accept(SearchCommandMessages.NO_RESULTS.asComponent());
             return;
         }
-        scope.header(renderer).ifPresent(header -> sendMessage.accept(EventPresentationMessages.SCOPE.apply(header)));
+        var count = total.isPresent() ? SearchCommandMessages.COUNT.apply(total.getAsLong(), currentPage,
+            Math.max(1L, (total.getAsLong() + pageSize - 1) / pageSize)) : null;
+        var scopeHeader = scope.header(renderer);
+        if (scopeHeader.isPresent()) {
+            var line = EventPresentationMessages.SCOPE.apply(scopeHeader.get());
+            sendMessage.accept(count == null ? line : line.append(Component.space()).append(count));
+        } else if (count != null && !page.events().isEmpty()) {
+            sendMessage.accept(count);
+        }
         if (!interactive && !page.events().isEmpty()) {
             sendMessage.accept(EventPresentationMessages.CONSOLE_HINT.asComponent());
         }
@@ -291,7 +300,7 @@ public final class SearchCommandSupport {
             }
             var line = renderer.withDebug(hasPermission.test(EventCommandSupport.DEBUG_PERMISSION)).row(event, eventDetailsPermitted && hasPermission.test(EventCommandSupport.PERMISSION), scope.position().isEmpty(), scope.world().isEmpty());
             if (!interactive) {
-                line = line.append(Component.text(" [" + event.eventId() + "]"));
+                line = line.append(Component.text(" [" + event.eventId() + "]", NamedTextColor.DARK_GRAY));
             }
             sendMessage.accept(SearchCommandMessages.RESULT.apply(line));
         }
@@ -324,7 +333,7 @@ public final class SearchCommandSupport {
 
         if (page.nextCursor().isPresent()) {
             if (present) {
-                result = result.append(Component.text(" | "));
+                result = result.append(Component.text(" | ", NamedTextColor.DARK_GRAY));
             }
             result = result.append(
                 SearchCommandMessages.NEXT.asComponent()
@@ -333,12 +342,6 @@ public final class SearchCommandSupport {
             present = true;
         }
 
-        if (total.isPresent()) {
-            if (present) result = result.append(Component.space());
-            var pages = Math.max(1L, (total.getAsLong() + pageSize - 1) / pageSize);
-            result = result.append(SearchCommandMessages.COUNT.apply(total.getAsLong(), currentPage, pages));
-            present = true;
-        }
         return present ? result : null;
     }
 
