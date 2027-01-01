@@ -2,7 +2,7 @@
 
 Generated from `docs/v1-built-in-event-catalog.md` (the source of truth; parts of it are written in Japanese). Use the value in the first column with `action`. The `kansokusha:` namespace can be omitted.
 
-The retention periods are set under `retention` in the server's `config.yml`: the bundled policies are `audit` and `short`, and events in neither policy use the `default` period. `session` in the catalog means the `default` period. A search cannot return events older than their retention period, so check the configured durations before promising that an old event can be found.
+The retention periods are set under `retention` in the server's `config.yml`: the bundled policies are `audit` (180 days, archived), `short` (7 days, deleted) and `box-stock` (30 days, archived, for Box stock events), and events in no policy use the `default` period (30 days, deleted). `session` in the catalog means the `default` period. A search cannot return events older than their retention period, so check the configured durations before promising that an old event can be found.
 
 ## Paper / Folia
 

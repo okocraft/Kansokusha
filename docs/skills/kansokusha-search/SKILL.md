@@ -13,7 +13,7 @@ Answer in the language the user writes in. Give commands in code blocks, one per
 
 1. **Identify the question.** Who did something, what happened at a place, what happened in a time window, or what was said.
 2. **Collect the missing facts.** Ask only for what the command needs and the user has not given: the player name (or "anyone"), the time window, and the place (coordinates and world, or "around me"). If the user is in game and near the place, `radius` is enough. Do not guess coordinates, names, or times.
-3. **Pick the action** from the table below. If no row fits, read `references/events.md`. If the event is not listed there, Kansokusha does not record it.
+3. **Pick the action** from the table below. If no row fits, read `references/events.md`. `references/events.md` lists the built-in Paper/Folia and Velocity events only. Integration events use their own namespace, for example `worldedit:edit`, `fawe:edit` and `box:stock_change`, and other plugins can register more, so an event missing from the list may still exist. Ask the user to check the tab completion of `action`, or `/kansokusha admin health stored`, before saying it is not recorded.
 4. **Write the command** using the grammar below. Start broad (a short time window, one action) and narrow down.
 5. **Say what to do with the result**: click a row for the detail, use `[Next]` for the next page, or use `/kansokusha event <event-id>`.
 6. **State limits** that affect the answer (see "What it cannot do").
@@ -26,7 +26,7 @@ Answer in the language the user writes in. Give commands in code blocks, one per
 /kansokusha inspect [on|off]          (alias: /kansokusha i)
 ```
 
-`/ka` is an alias for `/kansokusha` on Paper and Folia; on Velocity it is `/vka`.
+`/ka` is an alias for `/kansokusha` on Paper and Folia; on Velocity it is `/vka`, registered only when no other plugin or the proxy already uses that name.
 
 Conditions are keyword-value pairs separated by spaces. Different conditions are combined with AND; the same keyword repeated is OR. Quote values that contain spaces: `filter "hello world"`.
 
@@ -50,7 +50,7 @@ Conditions are keyword-value pairs separated by spaces. Different conditions are
 | `exclude <condition>` | Removes matches of any condition above, e.g. `exclude user Bob`, `exclude action chat`. |
 | `order newest\|oldest` | Default `newest`. |
 | `limit <n>` | Page size. Players: default 10, at most 50. Console: default 50, at most 1000. |
-| `count` | Also show the total number of results and pages. Can be slow for wide searches. |
+| `count` | Also show the total number of results and pages. Can be slow for wide searches. The total is omitted when the query includes event types the sender may not view. |
 
 Searching with no conditions only prints a guide. A search with no `time` looks through everything still retained, so prefer to add one.
 
@@ -71,7 +71,7 @@ A namespaced name such as `kansokusha:block_break` always means exactly that eve
 
 ## Intent to command
 
-Replace the placeholders. Add `time ...` to every search.
+Replace the placeholders. Add `time ...` to every search, except when you want the whole retained history.
 
 | The user wants to know | Command |
 | --- | --- |
@@ -97,7 +97,7 @@ Replace the placeholders. Add `time ...` to every search.
 | The oldest events first | append `order oldest` |
 | One event in detail | `/kansokusha event <event-id>` |
 
-Inspect mode (Paper/Folia, needs `kansokusha.command.inspect`): `/kansokusha i` toggles it. Left-click a block to see its history. Right-click a chest, door, or sign to see that block; right-click another block to see the position beyond the clicked face; right-click a container (including a double chest) for its contents history. While it is on, clicks do not break, place, open, or use anything.
+Inspect mode (Paper/Folia, needs `kansokusha.command.inspect`): `/kansokusha i` toggles it. Left-click a block to see its history. Right-click a chest, door, or sign to see that block; right-click another block to see the position beyond the clicked face; right-click a container (including a double chest) for its contents history. While it is on, clicks do not break, place, open, or use anything. Results are paged with [前へ]/[次へ] (`[Previous]`/`[Next]` in English), and `[すべての履歴を表示]` (`[View full history]`) opens the normal search when there are more than 10 results.
 
 ## Reading the result
 
@@ -113,7 +113,7 @@ Say this plainly when it applies:
 
 - **No rollback, restore, undo, preview, or purge.** Suggest a WorldEdit `//undo`, a backup, or manual repair. Old data is removed by retention settings, not by a command.
 - **Only this server's log.** A proxy cannot search a backend's log, and a backend cannot search another backend's. There is no network-wide search.
-- **Retention.** Events older than the configured retention period are gone from search; archived events (`archive: true` policies) are Parquet files that Kansokusha does not search.
+- **Retention.** By default, `short` events (fire spread, natural block changes, fluid flow, hopper and dropper transfers, dispensers) are kept for 7 days, and chat and sessions for 30 days. Events older than the configured retention period are gone from search; archived events (`archive: true` policies) are Parquet files that Kansokusha does not search.
 - **No radius in the console or on Velocity.** Use `around` or `position`.
 - **No WorldEdit-selection radius**, no `#preview` or `#summary`, no `+container`/`-container`, no inventory-wide changes, no name-change history.
 - **No seconds or decimals in `time`.** Use `m`, `h`, `d`, `w`.
@@ -122,7 +122,7 @@ Say this plainly when it applies:
 
 ## Users coming from CoreProtect
 
-Translate their request with this table, then answer as above. The longer guide for people is `docs/coreprotect-guide.md`.
+Translate their request with this table, then answer as above. The longer guide for people is `docs/coreprotect-guide.md` in the Kansokusha repository (Japanese). The `docs/` paths in this skill refer to that repository. This skill covers Paper/Folia and Velocity; the NeoForge build has its own `neoforge_*` events that are not described here.
 
 | CoreProtect | Kansokusha |
 | --- | --- |
@@ -133,7 +133,7 @@ Translate their request with this table, then answer as above. The longer guide 
 | `t:1d` / `t:1h-2h` | `time 1d` / `time 1h-2h` (no `s`, no commas, no decimals) |
 | `r:10` | `radius 10` (centered on the player; not available in the console) |
 | `r:#global` | no range condition |
-| `r:#<world>` | `world minecraft:<world-key>` |
+| `r:#<world>` | `world minecraft:<world-key>` (the main world is `minecraft:overworld`, not its folder name; check the completion) |
 | `r:#worldedit` | not available |
 | `a:block`, `a:-block`, `a:+block` | `action block`, `action -block`, `action +block` |
 | `a:container`, `+container`, `-container` | `action container` (no direction split) |
@@ -142,12 +142,14 @@ Translate their request with this table, then answer as above. The longer guide 
 | `a:kill` | `action kill` (and `action death` for player deaths) |
 | `a:sign` | `action sign_change` |
 | `a:item`, `+item`, `-item` | `action item`, `action item_pickup`, `action item_drop` |
-| `a:spawn` | `action entity_spawn` |
+| `a:spawn` | `action entity_spawn` (entities placed by a player, such as armor stands and boats: `action entity_place`) |
+| `a:+session`, `a:-session` | `action paper_join`, `action paper_quit` |
 | `a:username`, `a:inventory` | not available |
 | `i:stone,dirt` | `target minecraft:stone target minecraft:dirt` |
 | `e:stone` | `exclude target minecraft:stone` |
-| `f:text` (prefix) | `filter text` (substring) |
+| `f:text` (prefix; chat, command and sign) | `filter text` (substring; chat and command text only, sign text cannot be searched) |
 | `u:#tnt`, `u:#creeper` | `actor-kind entity actor-type minecraft:tnt`, and look at `tnt_prime` / `explosion_block_change` |
+| `u:#fire`, `u:#explosion` | no equivalent; use `action block_ignite` / `action explosion_block_change` |
 | `#count` | `count` |
 | `/co rollback`, `restore`, `undo`, `purge` | not available |
 
