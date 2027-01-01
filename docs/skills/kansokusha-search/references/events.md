@@ -13,7 +13,7 @@ The retention periods are set under `retention` in the server's `config.yml`: th
 | `sign_change` | `audit` | current sign lines + final event lines |
 | `bucket_empty` | `audit` | block-changing bucket operation |
 | `bucket_fill` | `audit` | block-changing fill only; non-block `BlockFace.SELF` paths are excluded |
-| `block_harvest` | `audit` | #110 shear is canonicalized into #109 harvest |
+| `block_harvest` | `audit` | shearing is recorded as a harvest |
 | `flower_pot_change` | `audit` | insert/remove |
 | `block_ignite` | `audit` | ignition origin/cause; `SPREAD` is excluded and owned by `natural_block_change` |
 | `block_burn` | `short` | fire-caused destruction; burning TNT is owned by `tnt_prime` while `tntExplodes` is true |
@@ -53,7 +53,7 @@ The retention periods are set under `retention` in the server's `config.yml`: th
 | `paper_chat` | `default` | original raw message only |
 | `paper_player_command` | `audit` | original raw command line only |
 | `paper_server_command` | `audit` | source descriptor + original raw command only; runs of the same command by the same command block are summed per 1-minute window into one event stamped with the window start and carrying `attempt_count` (console and rcon input is recorded one by one) |
-| `entity_place` | `audit` | #156 hanging place is canonicalized into #155 |
+| `entity_place` | `audit` | placing a hanging entity (painting, item frame) is recorded as this event |
 | `entity_break` | `audit` | by-entity subclass is canonicalized into the same event type without duplicate submission |
 | `entity_death` | `audit` | non-player deaths with a direct player killer, or villager/named/tamed/armor-stand targets |
 | `entity_spawn` | `audit` | operation-like spawn reasons only; actor remains absent unless the source event directly exposes one |

@@ -93,8 +93,6 @@ Replace the placeholders. Add `time ...` to every search, except when you want t
 | Deaths with the player's items | `/kansokusha search action death user <name>` then open the event detail |
 | Who opened doors, chests, or levers | `/kansokusha search action block_interaction around <world> <x> <z> <r> time 1d` |
 | Everything at a place except one player | `/kansokusha search position <world> <x> <y> <z> exclude user <name> time 7d` |
-| How many events match | append `count` |
-| The oldest events first | append `order oldest` |
 | One event in detail | `/kansokusha event <event-id>` |
 
 Inspect mode (Paper/Folia, needs `kansokusha.command.inspect`): `/kansokusha i` toggles it. Left-click a block to see its history. Right-click a chest, door, or sign to see that block; right-click another block to see the position beyond the clicked face; right-click a container (including a double chest) for its contents history. While it is on, clicks do not break, place, open, or use anything. Results are paged with [前へ]/[次へ] (`[Previous]`/`[Next]` in English), and `[すべての履歴を表示]` (`[View full history]`) opens the normal search when there are more than 10 results.
