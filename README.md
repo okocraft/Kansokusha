@@ -182,6 +182,11 @@ event types, their data, and retention settings.
 See `docs/search.md` for query syntax, time-zone behavior, pagination, permissions, output, and
 the intentionally unsupported initial search scope.
 
+- [Guide for CoreProtect users](docs/coreprotect-guide.md) (Japanese) maps CoreProtect commands and
+  parameters to Kansokusha and lists what is not supported, such as rollback and restore.
+- [Agent skill for building search commands](docs/skills/kansokusha-search/SKILL.md) helps an LLM turn an
+  investigation request into Kansokusha commands.
+
 ## License
 
 This project is under the GPL-3.0 license. Please see [LICENSE](LICENSE) for more info.
